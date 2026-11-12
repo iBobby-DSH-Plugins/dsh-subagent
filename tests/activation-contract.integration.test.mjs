@@ -27,8 +27,8 @@ test('profiled spawn satisfies the actual release activation method', { skip: !r
     const result = await spawnProfiled({ ctx, agent, args: { profile: 'fixture', prompt: 'Inspect', cwd: '/tmp' },
       read: () => profile, store: memoryPolicies().store, signal: new AbortController().signal });
     assert.equal(result.subagentId, accepted.childId);
-    assert.equal(accepted.request.parent, agent);
-    assert.equal(accepted.request.cwd, '/tmp');
-    assert.equal(accepted.request.prompt[0].text, 'Inspect');
+    assert.equal(accepted.parent, agent);
+    assert.equal(accepted.cwd, '/tmp');
+    assert.equal(accepted.prompt[0].text, 'Inspect');
   } finally { runtime.dispose(); }
 });

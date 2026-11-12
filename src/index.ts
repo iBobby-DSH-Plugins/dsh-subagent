@@ -118,7 +118,8 @@ export async function apply(ctx: Context, config: Config = {}) {
     void store.touch(agent.id).catch(error => ctx.logger.warn('dsh-subagent: activity timestamp write failed: ' + errorDetails(error).message));
   };
   ctx.on('agent/created', async ({ agent }) => {
-    if (ctx.agents.roots().includes(agent)) attachRoot(agent);
+    // Durable origin distinguishes ordinary seeded forks from managed children, even before native activation publication.
+    if (agent.session.header.origin !== 'subagent') attachRoot(agent);
     else await attachChild(agent);
   });
   ctx.on('agent/status', ({ agent }) => { touch(agent); });
@@ -131,7 +132,8 @@ export async function apply(ctx: Context, config: Config = {}) {
     void store.touch(agent.id).catch(error => ctx.logger.warn('dsh-subagent: final activity write failed: ' + errorDetails(error).message)).finally(release);
   });
   for (const agent of ctx.agents.list()) {
-    if (ctx.agents.roots().includes(agent)) attachRoot(agent);
+    // Durable origin distinguishes ordinary seeded forks from managed children, even before native activation publication.
+    if (agent.session.header.origin !== 'subagent') attachRoot(agent);
     else await attachChild(agent);
   }
   const sweep = () => store.sweep(async id => {

@@ -32,13 +32,11 @@ test('Host plugin shadows real source delegation definitions without rewriting p
   const { default: Storage } = await runtime.load('@deepseek-ai/dsh-storage');
   const JsonStorage = await runtime.load('@deepseek-ai/dsh-storage-json');
   const Domain = await runtime.load('@deepseek-ai/dsh-storage-domain');
-  const roots = [];
   const agents = [];
   const scopes = [];
   let accepted;
   class Agents extends Service {
     constructor(ctx) { super(ctx, 'agents'); }
-    roots() { return [...roots]; }
     list() { return [...agents]; }
   }
   class Projections extends Service {
@@ -57,9 +55,8 @@ test('Host plugin shadows real source delegation definitions without rewriting p
     getProvider(name) { return name === 'spawn' ? backend : { ...backend, name: 'fork', inheritsParentContext: true }; }
     resolveMaxDepth() { return 2; }
     async startActivation(spec) {
-      assert.ok(spec.request);
-      assert.ok(spec.request.parent);
-      assert.equal(spec.request.maxDepth, 2);
+      assert.ok(spec.parent);
+      assert.equal(spec.maxDepth, 2);
       accepted = spec;
       return { childId: spec.childId };
     }
@@ -92,7 +89,6 @@ test('Host plugin shadows real source delegation definitions without rewriting p
       value.session = { header: { id: value.id, origin: isRoot ? 'user' : 'subagent' }, snapshotEvents: () => label ? [{ type: 'subagent/descriptor', data: { label } }] : [] };
       scopes.push(scope);
       agents.push(value);
-      if (isRoot) roots.push(value);
       return value;
     }
     await t.test('late inherited fork is masked without touching another Agent', async () => {
@@ -144,8 +140,8 @@ test('Host plugin shadows real source delegation definitions without rewriting p
           agent: existing, signal: new AbortController().signal });
         assert.equal(result.isError, false, JSON.stringify(result));
         assert.equal(result.value.subagentId, accepted.childId);
-        assert.equal(accepted.request.agentOptions.model, 'fixture');
-        assert.equal(accepted.request.cwd, '/workspace/child');
+        assert.equal(accepted.agentOptions.model, 'fixture');
+        assert.equal(accepted.cwd, '/workspace/child');
         assert.equal(accepted.label, '[dsh-profile:reader] Inspect source');
         // A descriptor-bearing child uses the same shared preset, not the root's
         // local fork mask. Profile policy still protects its communication tool.
@@ -185,7 +181,6 @@ test('Host plugin shadows real source delegation definitions without rewriting p
         const transient = agent(true);
         await host.serial(scopeTarget(transient, transient), 'agent/created', { agent: transient });
         await scopes.find(scope => scope.ctx === transient.ctx).dispose();
-        roots.splice(roots.indexOf(transient), 1);
         agents.splice(agents.indexOf(transient), 1);
         host.emit(scopeTarget(transient, transient), 'agent/disposed', { agent: transient });
         assert.equal(host.tools.get('subagent', transient), original);

@@ -28,10 +28,10 @@ function context(start = async spec => ({ childId: spec.childId })) {
   const read = name => { assert.equal(name, 'explorer'); reads++; return p; };
   const result = await spawnProfiled({ ctx, agent, args: { profile: 'explorer', prompt: 'Trace auth', cwd: '/workspace' }, read, store, signal });
   assert.equal(result.subagentId, seen.childId);
-  assert.equal(seen.request.parent, agent);
-  assert.equal(seen.parent, undefined);
-  assert.equal(seen.request.maxDepth, 2);
-  assert.deepEqual(seen.request.agentOptions, { provider: 'fixture', model: 'model', reasoningEffort: 'high' });
+  assert.equal(seen.parent, agent);
+  assert.equal(seen.request, undefined);
+  assert.equal(seen.maxDepth, 2);
+  assert.deepEqual(seen.agentOptions, { provider: 'fixture', model: 'model', reasoningEffort: 'high' });
   assert.equal(seen.label, '[dsh-profile:explorer] Trace auth');
   assert.equal(ctx.listeners.size, 0);
   assert.equal(records.size, 1);
@@ -63,8 +63,8 @@ test('depth configuration uses the native resolver including provider-managed an
   for (const limit of [undefined, 0, 3, 'provider-managed']) {
     const ctx = context(async spec => {
       const cap = limit === 'provider-managed' ? undefined : limit;
-      assert.equal(spec.request.maxDepth, cap);
-      assert.equal(Object.hasOwn(spec.request, 'maxDepth'), cap !== undefined);
+      assert.equal(spec.maxDepth, cap);
+      assert.equal(Object.hasOwn(spec, 'maxDepth'), cap !== undefined);
       return { childId: spec.childId };
     });
     ctx.subagents.resolveMaxDepth = configured => { assert.equal(configured, limit); return configured === 'provider-managed' ? undefined : configured; };

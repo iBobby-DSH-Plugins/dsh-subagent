@@ -113,11 +113,10 @@ export async function spawnProfiled({ ctx, agent, args, read, store, signal, max
     signal.throwIfAborted();
     const started = await ctx.subagents.startActivation({
       provider: 'spawn', childId, label: profileLabel(profile, args.description || args.prompt.slice(0, 75)),
-      request: {
-        parent: agent, ...(cap === undefined ? {} : { maxDepth: cap }),
-        prompt: [{ type: 'text', text: args.prompt }], ...(args.cwd === undefined ? {} : { cwd: args.cwd }),
-        agentOptions: { provider: profile.provider, model: profile.model, reasoningEffort: profile.reasoning_effort as ReasoningEffortId },
-      }, signal, delivery: 'parent',
+      parent: agent, ...(cap === undefined ? {} : { maxDepth: cap }),
+      prompt: [{ type: 'text', text: args.prompt }], ...(args.cwd === undefined ? {} : { cwd: args.cwd }),
+      agentOptions: { provider: profile.provider, model: profile.model, reasoningEffort: profile.reasoning_effort as ReasoningEffortId },
+      signal, delivery: 'parent',
     });
     return { kind: 'activation' as const, subagentId: String(started.childId) };
   } catch (error) {

@@ -1,6 +1,6 @@
 # Development
 
-The current source-runtime validation target is DSH `0.2.2-rc.1` and Node.js `>=24.9.0`. Host source lives in `src/*.ts`; committed `lib/` JS/maps are generated with `pnpm build:runtime`, so plugin installation needs no compiler. Activation task inputs use the release API's `request` object.
+The current source-runtime validation target is DSH `0.2.2-rc.2` and Node.js `>=24.9.0`. Host source lives in `src/*.ts`; committed `lib/` JS/maps are generated with `pnpm build:runtime`, so plugin installation needs no compiler. Activation task inputs use the release API's top-level `SubagentActivationSpec` fields.
 
 ## Local checks
 
@@ -26,4 +26,6 @@ Coverage includes Cordis scopes, one-time prompt catalogs, fresh discovery, unlo
 
 ## Source, build and distribution
 
-Use package.json's pinned pnpm; build tools need Node 24.11+ (the installed plugin keeps its declared Node requirement). `pnpm typecheck` uses actual DSH 0.2.2-rc.1 public Host types. `pnpm test` builds a temporary candidate before running tests; `pnpm check:dist` compares its complete generated files to working `lib/` and checks the tarball's files, maps, install and Host load. `pnpm check` runs typecheck, tests and dist against one isolated build. It never overwrites working lib to make the comparison pass. Sources accompany maps; no Client or install-time compilation is added.
+Use package.json's pinned pnpm; build tools need Node 24.11+ (the installed plugin keeps its declared Node requirement). `pnpm typecheck` uses actual DSH 0.2.2-rc.2 public Host types. `pnpm test` builds a temporary candidate before running tests; `pnpm check:dist` compares its complete generated files to working `lib/` and checks the tarball's files, maps, install and Host load. `pnpm check` runs typecheck, tests and dist against one isolated build. It never overwrites working lib to make the comparison pass. Sources accompany maps; no Client or install-time compilation is added.
+
+The rc.2 isolated Web acceptance used a scripted local model to verify new-session creation, cold resume after a Host restart, Profile child completion, and root-tool retention on an ordinary compaction fork. It did not establish Desktop or live-provider acceptance.
