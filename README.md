@@ -30,6 +30,8 @@ Windows Desktop provides `resources\runtime\cli\bin\dsh.cmd` inside the actual a
 
 ## Configure and use
 
+For a model-guided setup, load the bundled [`dsh-subagent-profile` skill](skills/dsh-subagent-profile/SKILL.md).
+
 Create `<DSH_HOME>/agents/explorer.toml`, using actual registered provider and model IDs:
 
 ```toml

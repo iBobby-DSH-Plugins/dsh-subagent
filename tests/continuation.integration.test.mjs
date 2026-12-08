@@ -15,6 +15,8 @@ test('native activation and sendMessage restore retained policy after Profile re
     '@deepseek-ai/dsh-system-prompt', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-agent']) {
     prerequisites.push((await runtime.load(name)).default);
   }
+  const { default: SkillRegistry } = await runtime.load('@deepseek-ai/dsh-skill');
+  const SkillTool = await runtime.load('@deepseek-ai/dsh-tool-skill');
   const NativeExecutor = await runtime.load('@deepseek-ai/dsh-tool-executor-native');
   const { default: AgentLoop } = await runtime.load('@deepseek-ai/dsh-agent-loop');
   const Persistence = await runtime.load('@deepseek-ai/dsh-session-persistence-jsonl');
@@ -49,6 +51,8 @@ test('native activation and sendMessage restore retained policy after Profile re
     for (const service of prerequisites) await ctx.plugin(service);
     await ctx.plugin(NativeExecutor);
     await mountWorkingDirectoryFixture(ctx);
+    await ctx.plugin(SkillRegistry);
+    await ctx.plugin(SkillTool);
     await ctx.plugin(Persistence, { root: join(home, 'sessions') });
     await ctx.plugin(AgentLoop, { agents: [] });
     await ctx.plugin(TestSessionQuery);
@@ -70,6 +74,13 @@ test('native activation and sendMessage restore retained policy after Profile re
     const parent = await ctx.agentLoop.create(randomUUID(), { provider: 'mock', model: 'parent-model' });
     const signal = new AbortController().signal;
     const call = (name, args = {}) => executeModelToolFixture(parent.ctx, { callId: randomUUID(), name, arguments: args, agent: parent, signal });
+    const skillName = 'dsh-subagent-profile';
+    const catalog = await ctx.skills.list({ scope: parent });
+    assert.equal(catalog.find(skill => skill.name === skillName)?.description, 'Create or verify a DSH subagent TOML profile.');
+    const loadedSkill = await call('skill', { name: skillName });
+    assert.equal(loadedSkill.isError, false, JSON.stringify(loadedSkill));
+    assert.match(loadedSkill.value.content, /<DSH_HOME>\/agents\/<name>\.toml/);
+    assert.match(loadedSkill.value.content, /Listing verifies discovery and TOML parsing only/);
     assert.equal(ctx.tools.get('list_subagent_models', parent), undefined);
     assert.ok(ctx.tools.get('list_subagent_profiles', parent));
     const initialCatalog = (await parent.ctx.systemPrompt.assemble({ scope: parent })).sections.find(section => section.name === 'dsh-subagent:profiles').text;
@@ -107,6 +118,7 @@ test('native activation and sendMessage restore retained policy after Profile re
     await parent.whenIdle();
     // Reopen the real native domain; no cached object from the prior plugin can restore policy.
     await installed.dispose();
+    assert.equal((await ctx.skills.list({ scope: parent })).some(skill => skill.name === skillName), false);
     unlinkSync(file);
     installed = ctx.plugin(plugin);
     await installed;
@@ -140,7 +152,8 @@ test('native activation and sendMessage restore retained policy after Profile re
     const rejected = await call('subagent', { profile: 'reader', prompt: 'Forbidden depth' });
     assert.equal(rejected.isError, true);
     assert.equal(ctx.storageDomain.get('dsh_subagent_policies').table('children').size, 0);
-    assert.equal((await ctx.subagents.listChildren(parent.id)).length, 1, 'failed startup publishes no new child');
+    const childSessions = (await ctx.sessionPersistence.list()).filter(session => session.header.origin === 'subagent');
+    assert.deepEqual(childSessions.map(session => session.header.id), [id], 'failed startup publishes no new child');
   } finally {
     await installed?.dispose();
     await ctx.fiber.dispose();

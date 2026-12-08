@@ -30,6 +30,8 @@ Windows CLI 位于实际应用目录的 `resources\runtime\cli\bin\dsh.cmd`；De
 
 ## 配置与使用
 
+需要模型协助时，可以按需加载随插件附带的 [`dsh-subagent-profile` skill](skills/dsh-subagent-profile/SKILL.md)。
+
 创建 `<DSH_HOME>/agents/explorer.toml`，填写实际注册的 Provider 和 Model ID：
 
 ```toml

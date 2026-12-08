@@ -27,9 +27,9 @@ test('distribution has no preset generator or install scripts and rejects legacy
   assert.equal(manifest.scripts['generate:presets'], undefined);
   assert.equal(manifest.scripts.prepare, undefined);
   assert.equal(manifest.scripts.postinstall, undefined);
-  assert.equal(manifest.engines.dsh, '>=0.2.2-alpha.3 <0.3.0');
+  assert.equal(manifest.engines.dsh, '>=0.2.2-rc.2 <0.3.0');
   for (const name of ['@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-subagent', '@deepseek-ai/dsh-home-paths']) {
     assert.equal(manifest.peerDependencies[name], manifest.engines.dsh);
   }
-  for (const path of ['locale/en.json', 'locale/zh.json', 'icon.svg']) assert.ok(manifest.files.includes(path));
+  for (const path of ['skills', 'locale/en.json', 'locale/zh.json', 'icon.svg']) assert.ok(manifest.files.includes(path));
 });

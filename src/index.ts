@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import type {} from '@deepseek-ai/dsh-skill';
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
 import type { Catalog, ProfileSummary, ReadProfile } from './profile-core.js';
@@ -58,6 +60,14 @@ export function listProfilesTool(list: () => Catalog<ProfileSummary>) {
 export async function apply(ctx: Context, config: Config = {}) {
   const directory = dshHomePath('agents');
   ensureProfileDirectory(directory);
+  ctx.inject(['skills'], skillCtx => {
+    skillCtx.skills.register({
+      name: 'dsh-subagent-profile',
+      description: 'Create or verify a DSH subagent TOML profile.',
+      source: 'runtime',
+      content: readFileSync(new URL('../skills/dsh-subagent-profile/SKILL.md', import.meta.url), 'utf8'),
+    });
+  });
   const domain = await ctx.storageDomain.open(policyDomain);
   const store = new PolicyStore(domain.table('children'));
   const roots = new Map<Agent, () => void>();
