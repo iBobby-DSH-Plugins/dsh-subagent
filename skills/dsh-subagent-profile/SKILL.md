@@ -1,6 +1,6 @@
 # Create and verify a DSH subagent profile
 
-Use an existing profile if it meets the task's model, role and tool requirements. Create a profile when the task needs a new role and its scope includes changing DSH profiles. Creating a profile changes the active DSH home's configuration and makes the role available to other chats that use that home.
+Use an existing profile if it meets the task's model, role and tool requirements. The built-in `general-purpose` profile requires a saved provider, model and reasoning effort under **Settings → Subagent profiles**. Ask the user to configure it there if it is suitable and has no saved route. Create a profile when the task needs a new role and its scope includes changing DSH profiles. Creating a profile changes the active DSH home's configuration and makes the role available to other chats that use that home.
 
 ## Create the TOML file
 

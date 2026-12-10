@@ -2,7 +2,7 @@
 
 ## Scope
 
-The bundle inserts one Host plugin. It replaces the root Agent's inherited `subagent` entry in that Agent's own scope; no preset, persona config, provider or user application-profile file is rewritten. The root requires a named TOML Profile instead of model-selection arguments. Its inherited `subagent_fork` and `list_subagent_models` are hidden, including definitions mounted later. `list_subagent_profiles` lists current Profile names and descriptions.
+The bundle inserts one Host plugin. It replaces the root Agent's inherited `subagent` entry in that Agent's own scope; no preset, persona config, provider or user application-profile file is rewritten. The root requires a named Profile instead of model-selection arguments. Its inherited `subagent_fork` and `list_subagent_models` are hidden, including definitions mounted later. `list_subagent_profiles` lists current Profile names and descriptions.
 
 Routing remains root-only. Children keep the native delegation entry and native recursion policy, subject to their Profile's tool filters. The root fork restriction is not a global removal of the fork backend or other Agents' tools. Unrelated children are untouched. Native `send_message`, `list_agents`, `interrupt_agent` and workflow remain native; workflow does not route through Profile spawn.
 
@@ -10,7 +10,17 @@ Disabling/unloading removes the root replacement, list tool, prompt contribution
 
 ## Configuration
 
-Profiles live at `<resolved DSH_HOME>/agents/<name>.toml`, using the official Home resolver. The filename without its extension is the Profile name and must match `[a-z][a-z0-9_-]{0,63}`.
+Set the provider, model and explicit reasoning effort for the built-in `general-purpose` profile in **Settings → Subagent profiles → general-purpose**. The page displays the built-in description and prompt and offers the registered provider/model pairs and the selected model’s declared effort choices. Choosing a different model clears the effort selection. Models with no selectable effort cannot be used for this built-in profile. The selection saves automatically after DSH validates all three fields, and each spawn validates them again.
+
+The plugin saves the selection in the Host’s native storage domain `dsh_subagent_settings`. An unset route fails with `GENERAL_PURPOSE_NOT_CONFIGURED` before activation. The built-in role uses the standard DSH tool policy. An existing local `general-purpose.toml` continues to take precedence, including its diagnostics if invalid. The settings page indicates when this local file controls the role.
+
+The built-in role text comes from ZCode at 82a618d4. The [system prompt](https://github.com/zai-org/ZCode/blob/82a618d43999f50b22115cfba5d602ec2c6b9e8b/apps/zcode-cli/packages/core/src/subagent/general-purpose.ts) and [description](https://github.com/zai-org/ZCode/blob/82a618d43999f50b22115cfba5d602ec2c6b9e8b/apps/zcode-cli/packages/core/src/subagent/profile.ts#L81) are used under the [Apache License 2.0](licenses/ZCode-Apache-2.0.txt). The opening sentence identifying the agent as ZCode CLI was removed.
+
+Custom profiles live at `<resolved DSH_HOME>/agents/<name>.toml`, using the official Home resolver. The filename without its extension is the Profile name and must match `[a-z][a-z0-9_-]{0,63}`.
+
+Open **Settings → Subagent profiles → Local profiles** to edit an existing profile, or use **Add subagent profile** to create one. Enter the provider, model and reasoning effort, with suggestions from DSH where available. The form also supports the description, role instructions and both tool lists. An enabled empty whitelist has a different meaning from a disabled whitelist.
+
+The form saves valid changes automatically. Adding a profile creates the file in the active DSH home once the name, provider, model and effort are complete. An externally changed file must be reloaded before saving, and creation rejects existing names. Existing profiles with malformed TOML or unsupported keys display the error. DSH checks model and tool availability at spawn.
 
 ~~~toml
 provider = "your-llm-provider-id"
@@ -34,13 +44,15 @@ Tool restrictions are not filesystem/shell sandbox policies and cannot add tools
 
 ## Discovery and fresh reads
 
-- When a root Agent is attached (including a newly created conversation), its Profile names and descriptions are read once and injected as a fixed catalog. Discovery parses TOML but does not preflight model routes, reasoning support or tool filters. Unreadable files are reported independently, not allowed to hide other profiles.
+- When a root Agent is attached (including a newly created conversation), its Profile names and descriptions are read once and injected as a fixed catalog. Discovery includes the built-in role and parses local TOML. It does not preflight model routes, reasoning support or tool filters. Unreadable files are reported independently, not allowed to hide other profiles.
 - There is no directory watcher, polling, automatic catalog refresh, fingerprint or configuration-drift check. Re-enabling the plugin attaches a new catalog to each live root.
-- `list_subagent_profiles()` explicitly reads current names/descriptions from disk; it does not rewrite the originally injected catalog or expose developer instructions.
-- Each `subagent(profile, prompt, description?, cwd?)` reads and validates only the selected file afresh, then performs route/tool checks and native activation. Other broken profiles do not block it. Configuration edits affect the next spawn, not existing children.
-- Missing/unreadable files, malformed TOML, missing fields, protected-tool blacklists, unavailable tools, models, providers and reasoning efforts return ordinary tool errors with diagnostic codes. There is no fallback Profile. Symlinks and files over 256 KiB are rejected.
+- `list_subagent_profiles()` lists the built-in profile and fresh local names and descriptions; it does not rewrite the originally injected catalog or expose developer instructions.
+- Each `subagent(profile, prompt, description?, cwd?)` checks only the selected name for a local file. It uses a local TOML when present or the saved route for the built-in definition. Both paths validate the model route and tools before native activation. Other broken profiles do not block it. Configuration edits affect the next spawn, not existing children.
+- Missing/unreadable files, malformed TOML, missing fields, protected-tool blacklists, unavailable tools, models, providers and reasoning efforts return ordinary tool errors with diagnostic codes. An invalid local profile never falls back to the built-in definition. Symlinks and files over 256 KiB are rejected.
 
 The result is `{kind: "activation", subagentId: "..."}`. DSH owns asynchronous completion/failure notification. Follow-ups use `send_message(agent_id, message)`; no Profile argument is needed.
+
+The root `subagent` tool description preserves the native instruction to collect the results needed for the task before giving a final answer. A parent waiting for results can end its current turn with a progress update that identifies pending work. A message from a child can carry a usable result before DSH confirms that the child has finished.
 
 ## Recursion
 

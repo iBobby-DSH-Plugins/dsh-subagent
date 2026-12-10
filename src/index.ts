@@ -8,7 +8,8 @@ import { defineTool } from '@deepseek-ai/dsh-tools';
 import { delegationDepthOf } from '@deepseek-ai/dsh-subagent';
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths';
 import { ProfileError, errorDetails } from './profile-core.js';
-import { ensureProfileDirectory, listProfiles, readProfile } from './profile-store.js';
+import { ensureProfileDirectory, listProfiles, readAvailableProfile } from './profile-store.js';
+import { mountProfileSettings, profileSettingsDomain, SETTINGS_KEY } from './profile-settings.js';
 import { PolicyStore, policyDomain, CLEANUP_INTERVAL_MS } from './policy-store.js';
 import { ensureChildPolicy, installRootRouting, liveChildPolicy, profileIdentityFromSession, spawnProfiled } from './profile-runtime.js';
 
@@ -30,9 +31,13 @@ export function profileCatalogText(state: Catalog<ProfileSummary>) {
 export function profileTool({ ctx, read, store, maxDepth }: { ctx: Context; read: ReadProfile; store: PolicyStore; maxDepth?: Config['maxDepth'] }) {
   return defineTool({
     name: 'subagent',
-    description: 'Delegate a standalone task to a continuable child using a named Profile. Returns its ID immediately; DSH delivers completion notifications.',
+    description: 'Delegate a standalone task to a continuable child using a named Profile. Returns its ID immediately; DSH delivers completion notifications. '
+      + 'Delegate independent tasks together when useful, track their IDs, and continue useful work while they run. '
+      + 'When only waiting remains, end the current turn instead of sleeping or polling. If you respond while waiting, give a progress update and state which results are still pending. '
+      + 'Collect the subagent results required to complete the task before giving the user a final answer. If a delegated result is no longer needed, explain why you can finish without it. '
+      + 'A message from a child can carry its result before the completion notification. Report the child as finished only when its completion is confirmed.',
     parameters: {
-      profile: { type: 'string', required: true, description: 'Profile name from the catalog; fixes the model, role and tool policy.' },
+      profile: { type: 'string', required: true, description: 'Profile name from the catalog; selects the model routing, role and tool policy.' },
       prompt: { type: 'string', required: true, description: 'Complete self-contained task; the child has no parent conversation history.' },
       description: { type: 'string', description: 'Short, human-readable task label.' },
       cwd: { type: 'string', description: 'Initial child working directory; defaults to the parent directory.' },
@@ -50,7 +55,7 @@ export function profileTool({ ctx, read, store, maxDepth }: { ctx: Context; read
 
 export function listProfilesTool(list: () => Catalog<ProfileSummary>) {
   return defineTool({
-    name: 'list_subagent_profiles', description: 'List current subagent Profile names and responsibilities from disk.', parameters: {},
+    name: 'list_subagent_profiles', description: 'List current subagent Profile names and responsibilities.', parameters: {},
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     isConcurrencySafe: () => true,
     execute: async () => profileCatalogText(list()),
@@ -70,6 +75,11 @@ export async function apply(ctx: Context, config: Config = {}) {
   });
   const domain = await ctx.storageDomain.open(policyDomain);
   const store = new PolicyStore(domain.table('children'));
+  const settings = await ctx.storageDomain.open(profileSettingsDomain).catch(async error => {
+    await domain.close();
+    throw error;
+  });
+  const routes = settings.table('routes');
   const roots = new Map<Agent, () => void>();
   const children = new Map<Agent, () => void>();
   let stopping = false;
@@ -85,9 +95,13 @@ export async function apply(ctx: Context, config: Config = {}) {
     for (const release of children.values()) release();
     children.clear();
     try { await store.stop(); }
-    finally { await domain.close(); }
+    finally {
+      try { await settings.close(); }
+      finally { await domain.close(); }
+    }
   }, 'dsh-subagent:profile-routing');
 
+  mountProfileSettings(ctx, directory, routes);
   const list = () => listProfiles(directory);
   const attachRoot = (agent: Agent) => {
     if (roots.has(agent)) return;
@@ -96,12 +110,15 @@ export async function apply(ctx: Context, config: Config = {}) {
     catch (error) { catalog = { profiles: new Map(), diagnostics: new Map([['<directory>',
       error instanceof ProfileError ? error : new ProfileError('PROFILE_DIRECTORY_UNAVAILABLE', errorDetails(error).message)]]) }; }
     const disposeRouting = installRootRouting(agent,
-      profileTool({ ctx, read: name => readProfile(directory, name), store, maxDepth: config.maxDepth }), listProfilesTool(list));
+      profileTool({ ctx, read: name => readAvailableProfile(directory, name, () => routes.get(SETTINGS_KEY)), store, maxDepth: config.maxDepth }), listProfilesTool(list));
     const disposers = [disposeRouting];
     try {
-      const text = profileCatalogText(catalog) + '\nIssue independent delegations together when useful. Results arrive asynchronously; if only waiting for them, end your turn instead of sleeping or polling.';
-      disposers.push(agent.ctx.systemPrompt.section({ name: 'dsh-subagent:profiles',
-        order: agent.ctx.systemPrompt.getSectionOrder('TOOL_SUBAGENT') + 0.1, text }));
+      const text = profileCatalogText(catalog) + '\nThe built-in general-purpose profile requires a provider, model and reasoning effort in Settings → Subagent profiles.';
+      // The catalog is deployment state, not instructions: an optional context
+      // entry lets a mode that suppresses runtime context (includeRuntimeContext:
+      // false) drop it in bulk, while every other mode keeps it.
+      disposers.push(agent.ctx.systemPrompt.context({ name: 'dsh-subagent:profiles',
+        order: agent.ctx.systemPrompt.getContextOrder('SUBAGENT_DELEGATION'), text }));
       disposers.push(agent.ctx.systemPrompt.context({ name: 'dsh-subagent:depth',
         order: agent.ctx.systemPrompt.getContextOrder('SUBAGENT_DELEGATION'), text: () => {
           const cap = ctx.subagents.resolveMaxDepth(config.maxDepth);

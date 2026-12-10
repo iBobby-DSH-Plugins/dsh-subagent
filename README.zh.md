@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-本 fork 提供一个必须指定 TOML Profile 的 `subagent` 工具。Profile 固定模型路由、角色指令与工具策略；执行、通信和完成通知沿用 DSH 原生生命周期。旧版每个 Profile 一个工具的图形编辑器不再提供。
+本 fork 提供一个必须指定 Profile 的 `subagent` 工具。Profile 固定模型路由、角色指令与工具策略；执行、通信和完成通知沿用 DSH 原生生命周期。旧版每个 Profile 一个工具的图形编辑器不再提供。
 
 需要 Node.js `>=24.9.0`。
 
@@ -30,7 +30,9 @@ Windows CLI 位于实际应用目录的 `resources\runtime\cli\bin\dsh.cmd`；De
 
 ## 配置与使用
 
-需要模型协助时，可以按需加载随插件附带的 [`dsh-subagent-profile` skill](skills/dsh-subagent-profile/SKILL.md)。
+调用 `subagent` 时指定 `profile: "general-purpose"` 即可使用内置通用角色。先在 **设置 → 子代理 Profiles → general-purpose** 中选择供应商、模型和该模型支持的推理强度。页面也可查看内置描述和系统提示词。同名本地 TOML 优先。同一设置页的 **本地 Profiles** 提供表单，可新增和编辑本地 Profile 的全部字段，变更自动保存。
+
+需要模型协助配置 TOML 时，可以按需加载随插件附带的 [`dsh-subagent-profile` skill](skills/dsh-subagent-profile/SKILL.md)。
 
 创建 `<DSH_HOME>/agents/explorer.toml`，填写实际注册的 Provider 和 Model ID：
 
@@ -44,7 +46,7 @@ developer_instruction = "调查分配的代码，不修改文件。"
 
 Main 调用 `subagent` 时提供 `profile: "explorer"` 和自包含的 `prompt`。DSH 返回 activation ID，并以原生机制通知完成；后续通过 `send_message` 通信。
 
-根 Agent 的继承 `subagent_fork` 和 `list_subagent_models` 被隐藏，改用 `list_subagent_profiles` 查询当前名称与描述。初始目录只读取一次；每次 spawn 只重读选中的 TOML。待 DSH 提供完整原生作用域接口后再支持 Skill 黑白名单。工具黑白名单支持 `*` 通配，例如 `mcp__playwright__*`。工具过滤不是文件系统沙箱。
+根 Agent 的继承 `subagent_fork` 和 `list_subagent_models` 被隐藏，改用 `list_subagent_profiles` 查询当前名称与描述。初始目录只读取一次；每次 spawn 只检查选中的 Profile。待 DSH 提供完整原生作用域接口后再支持 Skill 黑白名单。工具黑白名单支持 `*` 通配，例如 `mcp__playwright__*`。工具过滤不是文件系统沙箱。
 
 标识只保留 Profile 名称，不保留指纹。原生 Host 存储保存子 Agent 创建时的 persona／工具策略；继续旧会话不重新校验当前 TOML。插件快照连续 30 天无活动后过期；清理保护存活、初始化中的子 Agent 和离线待处理消息，不删除原生历史或 Profile 文件。快照过期后拒绝冷恢复，避免工具限制丢失。Host 需要提供持久化的 `storageDomain`。深度设置、迁移限制与错误见 [Profile 参考](docs/profiles.md)。
 

@@ -3,7 +3,7 @@ import type { ToolDefinition } from '@deepseek-ai/dsh-tools';
 import type { Session, SessionId } from '@deepseek-ai/dsh-session';
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
-import type { Profile, ProfilePolicy, ReadProfile } from './profile-core.js';
+import type { ProfilePolicy, ReadProfile } from './profile-core.js';
 import type { PolicyStore } from './policy-store.js';
 import type {} from '@deepseek-ai/dsh-subagent';
 import { randomUUID } from 'node:crypto';
@@ -57,7 +57,7 @@ export function profileIdentityFromSession(session: Session) {
   return parseProfileLabel((event?.data as { label?: unknown } | undefined)?.label);
 }
 
-export function profilePolicy(profile: Profile): ProfilePolicy {
+export function profilePolicy(profile: ProfilePolicy): ProfilePolicy {
   return { name: profile.name,
     ...(profile.developer_instruction === undefined ? {} : { developer_instruction: profile.developer_instruction }),
     ...(profile.tool_whitelist === undefined ? {} : { tool_whitelist: [...profile.tool_whitelist] }),

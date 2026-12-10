@@ -12,6 +12,7 @@ export interface Profile {
 export type ProfilePolicy = Pick<Profile, 'name' | 'developer_instruction' | 'tool_whitelist' | 'tool_blacklist'>
 export interface ProfileSummary { readonly name: string; readonly description?: string }
 export interface Catalog<P = Profile> { profiles: Map<string, P>; diagnostics: Map<string, ProfileError> }
+export type ProfileRoute = Pick<Profile, 'provider' | 'model' | 'reasoning_effort'>
 export type ReadProfile = (name: string) => Profile
 export function errorDetails(error: unknown): { code?: string; message: string } {
  const value = error as { code?: unknown; message?: unknown } | null | undefined
@@ -102,7 +103,7 @@ export function validateProfile(name: string, value: unknown) {
   return Object.freeze(profile);
 }
 
-export function profileLabel(profile: Profile, description: unknown) {
+export function profileLabel(profile: Pick<Profile, 'name'>, description: unknown) {
   const title = typeof description === 'string' && description.trim() ? description.trim() : 'Delegated task';
   return `[dsh-profile:${profile.name}] ${title.slice(0, 120)}`;
 }

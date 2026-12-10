@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync, unlinkSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readProfile, listProfiles } from '../lib/profile-store.js';
+import { readAvailableProfile, readProfile, listProfiles } from '../lib/profile-store.js';
 import { listProfilesTool } from '../lib/index.js';
 
 test('discovery reads descriptions without route or tool validation; spawn reads only selected file', async () => {
@@ -30,4 +30,25 @@ test('discovery reads descriptions without route or tool validation; spawn reads
   assert.throws(() => readProfile(home, '../escape'), error => error.code === 'INVALID_PROFILE_NAME');
   symlinkSync(join(home, 'late.toml'), join(home, 'link.toml'));
   assert.throws(() => readProfile(home, 'link'), error => error.code === 'INVALID_PROFILE_FILE');
+});
+
+test('a local general-purpose file takes precedence over the built-in profile', () => {
+  const base = fileURLToPath(new URL('../.agent-work/tmp/profile-retention/', import.meta.url));
+  mkdirSync(base, { recursive: true });
+  const home = mkdtempSync(join(base, 'profiles-'));
+  const name = 'general-purpose';
+  const file = join(home, name + '.toml');
+  assert.match(listProfiles(home).profiles.get(name).description, /^General-purpose agent for researching complex questions/);
+  const route = () => ({ provider: 'configured', model: 'builtin-model', reasoning_effort: 'high' });
+  assert.throws(() => readAvailableProfile(home, name, () => undefined), error => error.code === 'GENERAL_PURPOSE_NOT_CONFIGURED');
+  assert.match(readAvailableProfile(home, name, route).developer_instruction, /^Given the user's message/);
+  writeFileSync(file, 'provider="local"\nmodel="custom"\nreasoning_effort="high"\ndescription="Local role"');
+  assert.equal(listProfiles(home).profiles.get(name).description, 'Local role');
+  assert.equal(readAvailableProfile(home, name, route).model, 'custom');
+  writeFileSync(file, 'not valid [');
+  assert.equal(listProfiles(home).profiles.has(name), false);
+  assert.equal(listProfiles(home).diagnostics.get(name).code, 'TOML_PARSE_ERROR');
+  assert.throws(() => readAvailableProfile(home, name, route), error => error.code === 'TOML_PARSE_ERROR');
+  unlinkSync(file);
+  assert.equal(readAvailableProfile(home, name, route).provider, 'configured');
 });
