@@ -17,13 +17,13 @@
 将本 fork 安装到实际使用的 DSH 应用 Profile：
 
 ```sh
-dsh plugin --profile web add github:iBobbyTS/dsh-subagent
+dsh plugin --profile web add github:iBobby-DSH-Plugins/dsh-subagent
 ```
 
 Desktop 应先启动一次、完全退出后使用应用自带 CLI：
 
 ```sh
-/Applications/DeepSeek\ Harness.app/Contents/Resources/runtime/cli/bin/dsh plugin --profile desktop add github:iBobbyTS/dsh-subagent
+/Applications/DeepSeek\ Harness.app/Contents/Resources/runtime/cli/bin/dsh plugin --profile desktop add github:iBobby-DSH-Plugins/dsh-subagent
 ```
 
 Windows CLI 位于实际应用目录的 `resources\runtime\cli\bin\dsh.cmd`；Desktop 的 **Manage dsh Command...** 可将它加入 PATH。安装或更新后重启目标 Host。卸载时使用相同 CLI 和 Profile，将 `add ...` 改为 `remove dsh-subagent`。

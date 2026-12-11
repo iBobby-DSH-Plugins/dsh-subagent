@@ -17,13 +17,13 @@ An isolated DSH 0.2.2-rc.2 Web instance also passed new-session creation, cold r
 Install this fork into your DSH application profile:
 
 ```sh
-dsh plugin --profile web add github:iBobbyTS/dsh-subagent
+dsh plugin --profile web add github:iBobby-DSH-Plugins/dsh-subagent
 ```
 
 For Desktop, launch it once, quit it, and use its bundled CLI:
 
 ```sh
-/Applications/DeepSeek\ Harness.app/Contents/Resources/runtime/cli/bin/dsh plugin --profile desktop add github:iBobbyTS/dsh-subagent
+/Applications/DeepSeek\ Harness.app/Contents/Resources/runtime/cli/bin/dsh plugin --profile desktop add github:iBobby-DSH-Plugins/dsh-subagent
 ```
 
 Windows Desktop provides `resources\runtime\cli\bin\dsh.cmd` inside the actual application directory. Desktop's **Manage dsh Command...** can register its CLI in PATH. Restart the target Host after installation or updates. Uninstall with the same CLI and profile, replacing `add ...` with `remove dsh-subagent`.

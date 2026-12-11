@@ -1,6 +1,6 @@
 # Issue draft: Native Fork subagents with named TOML Profile selection
 
-> GitHub Issues was disabled in `iBobbyTS/dsh-subagent` when this draft was prepared (HTTP 410). Publish on this fork once Issues are enabled.
+> GitHub Issues was disabled in `iBobby-DSH-Plugins/dsh-subagent` when this draft was prepared (HTTP 410). Publish on this fork once Issues are enabled.
 
 ## Problem
 

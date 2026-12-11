@@ -6,11 +6,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/iBobbyTS/dsh-subagent.git"
+    "url": "git+https://github.com/iBobby-DSH-Plugins/dsh-subagent.git"
   },
-  "homepage": "https://github.com/iBobbyTS/dsh-subagent",
+  "homepage": "https://github.com/iBobby-DSH-Plugins/dsh-subagent",
   "bugs": {
-    "url": "https://github.com/iBobbyTS/dsh-subagent/issues"
+    "url": "https://github.com/iBobby-DSH-Plugins/dsh-subagent/issues"
   },
   "engines": {
     "node": ">=24.9.0",

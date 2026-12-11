@@ -1,6 +1,6 @@
 # Issue draft: Native agent-scoped Skill allow/deny enforcement
 
-> GitHub Issues was disabled in `iBobbyTS/dsh-subagent` when this draft was prepared (the API returned HTTP 410). Publish this on this fork after enabling Issues. Do not publish on the upstream DSH repository without separate approval.
+> GitHub Issues was disabled in `iBobby-DSH-Plugins/dsh-subagent` when this draft was prepared (the API returned HTTP 410). Publish this on this fork after enabling Issues. Do not publish on the upstream DSH repository without separate approval.
 
 ## Problem
 
