@@ -1,3 +1,4 @@
+import { Button, IconChevronDownOutlineRegular, Input, Menu, Switch } from '@deepseek-ai/dsh-client-ui-primitives';
 import * as React from 'react';
 import type { ClientConnectionRpc } from '@deepseek-ai/dsh-client-connection/client';
 import type { EffortChoice, LocalProfileDocument, LocalProfileFields, ModelRoute, ProfileSettings, SettingsMethods } from './settings-protocol.js';
@@ -17,7 +18,7 @@ interface ClientContext {
 
 const labels = {
   en: {
-    title: 'Subagent profiles', builtin: 'Built-in', description: 'Description', prompt: 'System prompt',
+    title: 'Subagent profiles', intro: 'Choose a model and reasoning effort for the built-in profile, or create local profiles with their own instructions and tools.', builtin: 'Built-in', description: 'Description', prompt: 'System prompt',
     model: 'Provider / model', chooseModel: 'Select a provider and model', noModels: 'No models are available.',
     effort: 'Reasoning effort', chooseEffort: 'Select a reasoning effort', noEfforts: 'This model exposes no selectable reasoning effort.',
     loading: 'Loading…', retry: 'Retry',
@@ -30,7 +31,7 @@ const labels = {
     unavailableProviders: 'Model lists unavailable', unavailable: 'Unavailable',
   },
   zh: {
-    title: '子代理 Profiles', builtin: '内置', description: '描述', prompt: '系统提示词',
+    title: '子代理 Profiles', intro: '为内置子代理选择模型和推理强度，或新建本地 Profile，单独设置提示词和工具权限。', builtin: '内置', description: '描述', prompt: '系统提示词',
     model: '供应商 / 模型', chooseModel: '选择供应商和模型', noModels: '没有可用的模型。',
     effort: '推理强度', chooseEffort: '选择推理强度', noEfforts: '此模型没有可选的推理强度。',
     loading: '加载中…', retry: '重试',
@@ -47,21 +48,20 @@ const labels = {
 const surface = 'var(--dsw-alias-bg-module-platform, #f5f6f7)';
 const border = '1px solid var(--dsw-alias-border-l2, rgba(0,0,0,.12))';
 const styles = {
-  page: { display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 760, minWidth: 0, color: 'var(--dsw-alias-label-primary)' },
-  layout: { display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16, minWidth: 0 },
-  list: { flex: '0 0 190px', display: 'grid', gap: 4 },
+  page: { display: 'flex', flexDirection: 'column', gap: 24, height: "100%", maxWidth: 720, minWidth: 0, color: 'var(--dsw-alias-label-primary)' },
+  layout: { display: 'flex', alignItems: 'stretch', flexWrap: 'wrap', flex: '1 1 auto', gap: 16, minWidth: 0, minHeight: 0 },
+  list: { flex: '0 0 190px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 0 },
   group: { padding: '6px 8px 2px', fontSize: 11, color: 'var(--dsw-alias-label-secondary)' },
   row: { display: 'grid', gap: 2, padding: '7px 9px', borderRadius: 8, minWidth: 0,
     textAlign: 'left', background: 'transparent', color: 'inherit', font: 'inherit', cursor: 'pointer' },
   activeRow: { background: 'var(--dsw-alias-interactive-bg-hover, rgba(38,49,72,.06))' },
-  ellipsis: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: 11 },
-  detail: { flex: '1 1 320px', minWidth: 0, display: 'grid', gap: 12 },
-  field: { display: 'grid', gap: 6, minWidth: 0, fontSize: 13 },
+  ellipsis: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: '16px', fontSize: 11 },
+  detail: { flex: '1 1 320px', minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignContent: 'start', gap: 12 },
+  field: { display: 'grid', gap: 6, minWidth: 0, fontSize: 13, lineHeight: '18px', color: 'var(--dsw-alias-label-secondary)' },
   control: { width: '100%', boxSizing: 'border-box', padding: '7px 10px', minHeight: 34, border: '1px solid transparent',
-    borderRadius: 8, background: surface, color: 'inherit', font: 'inherit' },
+    borderRadius: 8, background: surface, color: 'var(--dsw-alias-label-primary)', font: 'inherit' },
   muted: { margin: 0, fontSize: 12, color: 'var(--dsw-alias-label-secondary)' },
   error: { margin: 0, fontSize: 12, color: 'var(--dsw-alias-state-error-primary, #c42323)' },
-  button: { padding: '5px 12px', minHeight: 32, border, borderRadius: 8, background: 'transparent', color: 'inherit', font: 'inherit' },
 } satisfies Record<string, React.CSSProperties>;
 
 const validProfileName = /^[a-z][a-z0-9_-]{0,63}$/;
@@ -111,11 +111,30 @@ export function apply(ctx: ClientContext) {
   function ProfileRow({ title, subtitle, active, disabled, select }: {
     title: string; subtitle?: string; active: boolean; disabled: boolean; select: () => void;
   }) {
-    return <button type="button" title={subtitle || title} aria-pressed={active} disabled={disabled} onClick={select}
-      style={{ ...styles.row, border: active ? border : '1px solid transparent', ...(active ? styles.activeRow : {}) }}>
-      <span style={{ ...styles.ellipsis, fontSize: 13, fontWeight: 500 }}>{title}</span>
-      {subtitle && <span style={{ ...styles.muted, ...styles.ellipsis }}>{subtitle}</span>}
+    const [hover, setHover] = React.useState(false);
+    return <button type="button" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} title={subtitle || title} aria-pressed={active} disabled={disabled} onClick={select}
+      style={{ ...styles.row, border: active ? border : '1px solid transparent', ...(active || hover ? styles.activeRow : {}) }}>
+      <span style={{ ...styles.ellipsis, fontSize: 13, lineHeight: "18px", fontWeight: 500 }}>{title}</span>
+      {subtitle && <span style={{ ...styles.ellipsis, color: "var(--dsw-alias-label-caption)" }}>{subtitle}</span>}
     </button>;
+  }
+
+  function RouteMenu({label, value, placeholder, options, select}: {
+    label: string; value: string; placeholder: string;
+    options: {id: string; label: string}[]; select: (id: string) => void;
+  }) {
+    const [open, setOpen] = React.useState(false);
+    const selected = options.find(option => option.id === value);
+    return <div style={styles.field}>{label}
+      <Menu portal align="end" open={open} onClose={() => setOpen(false)} items={options} selectedId={value}
+        onSelect={id => { setOpen(false); if (id !== value) select(id); }}
+        anchor={<Button variant="outline" aria-label={label} aria-haspopup="menu" aria-expanded={open}
+          disabled={!options.length} onClick={() => setOpen(!open)}
+          style={{ width: '100%', minWidth: 0, justifyContent: 'space-between' }}>
+          <span style={{ ...styles.ellipsis, fontSize: 13 }}>{selected?.label ?? placeholder}</span>
+          <IconChevronDownOutlineRegular />
+        </Button>} />
+    </div>;
   }
 
   function ToolListField({ label, values, change, l, disabled, emptyHint }: {
@@ -124,20 +143,21 @@ export function apply(ctx: ClientContext) {
   }) {
     return <fieldset style={{ ...styles.field, border: 0, margin: 0, padding: 0 }} disabled={disabled}>
       <legend style={{ padding: 0, marginBottom: 6, fontWeight: 500 }}>{label}</legend>
-      <label><input type="checkbox" aria-label={l.enable + ' ' + label} checked={values !== undefined}
-        onChange={event => change(event.target.checked ? [] : undefined)} /> {l.enable}</label>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{l.enable}
+        <Switch label={l.enable + ' ' + label} checked={values !== undefined} disabled={disabled}
+          onChange={enabled => change(enabled ? [] : undefined)} /></div>
       {values?.map((entry, index) => <div key={index} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <input style={styles.control} required aria-label={label + ' ' + (index + 1)} value={entry} onChange={event => {
+        <Input required aria-label={label + ' ' + (index + 1)} value={entry} onChange={event => {
           const next = [...values];
           next[index] = event.target.value;
           change(next);
         }} />
-        <button type="button" style={styles.button} aria-label={l.removeTool + ' ' + label + ' ' + (index + 1)}
-          onClick={() => change(values.filter((_, item) => item !== index))}>{l.removeTool}</button>
+        <Button size="sm" variant="outline" aria-label={l.removeTool + ' ' + label + ' ' + (index + 1)}
+          onClick={() => change(values.filter((_, item) => item !== index))}>{l.removeTool}</Button>
       </div>)}
       {values?.length === 0 && emptyHint && <p style={styles.muted}>{emptyHint}</p>}
-      {values !== undefined && <button type="button" style={{ ...styles.button, justifySelf: 'start' }}
-        onClick={() => change([...values, ''])}>{l.addTool}</button>}
+      {values !== undefined && <Button size="sm" variant="outline" style={{ justifySelf: 'start' }}
+        onClick={() => change([...values, ''])}>{l.addTool}</Button>}
     </fieldset>;
   }
 
@@ -220,21 +240,21 @@ export function apply(ctx: ClientContext) {
     }
 
     return <div style={styles.detail}>
-      <h3 style={{ margin: 0, fontSize: 14, overflowWrap: 'anywhere' }}>{name ?? l.createProfile}</h3>
+      <h3 style={{ margin: 0, fontSize: 14, lineHeight: "22px", fontWeight: 500, overflowWrap: 'anywhere' }}>{name ?? l.createProfile}</h3>
       {error && <p role="alert" style={styles.error}>{error}</p>}
       {!draft && !error && <p role="status" style={styles.muted}>{l.loading}</p>}
       {name === null && <p style={styles.muted}>{l.createHint}</p>}
       {draft && <fieldset disabled={saving || reading} style={{ ...styles.detail, border: 0, padding: 0, margin: 0 }}>
         {draft.original?.diagnostic && <p role="status" style={styles.muted}>{draft.original.diagnostic}</p>}
         {name === null && <label style={styles.field}>{l.profileName}
-          <input aria-label={l.profileName} style={styles.control} required
+          <Input aria-label={l.profileName} required
             pattern="[a-z][a-z0-9_\-]{0,63}" maxLength={64} placeholder="code-reviewer" value={draft.name}
             onChange={event => update({ ...draft, name: event.target.value })} />
         </label>}
         {name === null && draft.name && !validProfileName.test(draft.name) &&
           <p style={styles.muted}>{l.nameHint}</p>}
         <label style={styles.field}>{l.provider}
-          <input aria-label={l.provider} required list={choiceId + '-providers'} style={styles.control} value={draft.fields.provider}
+          <Input aria-label={l.provider} required list={choiceId + '-providers'} value={draft.fields.provider}
             onChange={event => update({ ...draft, fields: { ...draft.fields, provider: event.target.value, model: '', reasoning_effort: '' } })} />
         </label>
         <datalist id={choiceId + '-providers'}>
@@ -242,14 +262,14 @@ export function apply(ctx: ClientContext) {
             <option key={id} value={id} label={title} />)}
         </datalist>
         <label style={styles.field}>{l.localModel}
-          <input aria-label={l.localModel} required list={choiceId + '-models'} style={styles.control} value={draft.fields.model}
+          <Input aria-label={l.localModel} required list={choiceId + '-models'} value={draft.fields.model}
             onChange={event => update({ ...draft, fields: { ...draft.fields, model: event.target.value, reasoning_effort: '' } })} />
         </label>
         <datalist id={choiceId + '-models'}>
           {models.filter(entry => entry.provider === provider).map(entry => <option key={entry.model} value={entry.model} label={entry.name} />)}
         </datalist>
         <label style={styles.field}>{l.effort}
-          <input aria-label={l.effort} required list={choiceId + '-efforts'} style={styles.control} value={draft.fields.reasoning_effort}
+          <Input aria-label={l.effort} required list={choiceId + '-efforts'} value={draft.fields.reasoning_effort}
             onChange={event => update({ ...draft, fields: { ...draft.fields, reasoning_effort: event.target.value } })} />
         </label>
         <datalist id={choiceId + '-efforts'}>
@@ -268,12 +288,12 @@ export function apply(ctx: ClientContext) {
         <ToolListField l={l} label={l.blacklist} values={draft.fields.tool_blacklist} disabled={saving || reading}
           change={tool_blacklist => update({ ...draft, fields: { ...draft.fields, tool_blacklist } })} />
       </fieldset>}
-      {name !== null && <button type="button" style={{ ...styles.button, justifySelf: 'start' }}
+      {name !== null && <Button size="sm" variant="outline" style={{ justifySelf: 'start' }}
         disabled={saving || reading} onClick={async () => {
           await flush();
           setError('');
           reload();
-        }}>{l.reload}</button>}
+        }}>{l.reload}</Button>}
     </div>;
   }
 
@@ -346,22 +366,27 @@ export function apply(ctx: ClientContext) {
     }
 
     return <section style={styles.page}>
-      <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{l.title}</h2>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>
+        <h2 style={{ margin: 0, fontSize: 16, lineHeight: "24px", fontWeight: 500 }}>{l.title}</h2>
+        <p style={{ margin: 0, fontSize: 14, lineHeight: '22px', color: 'var(--dsw-alias-label-tertiary)' }}>{l.intro}</p>
+      </div>
       {error && <div role="alert" style={styles.error}>{error} {!data &&
-        <button type="button" style={styles.button} onClick={retry}>{l.retry}</button>}</div>}
+        <Button size="sm" variant="outline" onClick={retry}>{l.retry}</Button>}</div>}
       {!data && !error && <p role="status" style={styles.muted}>{l.loading}</p>}
       {data && <div style={styles.layout}>
         <aside aria-label={l.title} style={styles.list}>
-          <span style={styles.group}>{l.builtin}</span>
-          <ProfileRow title={data.role.name} subtitle={data.role.description} active={activeLocal === undefined}
-            disabled={creating} select={() => { void selectProfile(undefined); }} />
-          <span style={styles.group}>{l.localGroup}</span>
-          {data.localProfiles.length === 0 && <span style={styles.muted}>{l.noLocal}</span>}
-          {data.localProfiles.map(profile => <ProfileRow key={profile.name} title={profile.name + '.toml'}
-            subtitle={profile.diagnostic ?? profile.description} active={activeLocal === profile.name}
-            disabled={creating} select={() => { void selectProfile(profile.name); }} />)}
-          <button type="button" style={styles.button} disabled={creating || activeLocal === null}
-            onClick={() => { void selectProfile(null); }}>{l.createProfile}</button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
+            <span style={styles.group}>{l.builtin}</span>
+            <ProfileRow title={data.role.name} subtitle={data.role.description} active={activeLocal === undefined}
+              disabled={creating} select={() => { void selectProfile(undefined); }} />
+            <span style={styles.group}>{l.localGroup}</span>
+            {data.localProfiles.length === 0 && <span style={styles.muted}>{l.noLocal}</span>}
+            {data.localProfiles.map(profile => <ProfileRow key={profile.name} title={profile.name + '.toml'}
+              subtitle={profile.diagnostic ?? profile.description} active={activeLocal === profile.name}
+              disabled={creating} select={() => { void selectProfile(profile.name); }} />)}
+          </div>
+          <Button size="sm" variant="outline" disabled={creating || activeLocal === null}
+            onClick={() => { void selectProfile(null); }}>+ {l.createProfile}</Button>
         </aside>
         {activeLocal !== undefined
           ? <LocalEditor key={activeLocal ?? ''} name={activeLocal} models={data.models} l={l} drafts={drafts.current}
@@ -377,39 +402,26 @@ export function apply(ctx: ClientContext) {
                 if (isNew) setActiveLocal(current => current === null ? name : current);
               }} />
           : <div style={styles.detail}>
-          <h3 style={{ margin: 0, fontSize: 14 }}>{data.role.name}</h3>
+          <h3 style={{ margin: 0, fontSize: 14, lineHeight: "22px", fontWeight: 500 }}>{data.role.name}</h3>
           <label style={styles.field}>{l.description}
             <textarea readOnly rows={3} style={{ ...styles.control, resize: 'vertical' }} value={data.role.description} />
           </label>
           {override ? <p style={styles.muted}>{l.local}</p> : <>
             {!data.route && <p style={styles.muted}>{l.required}</p>}
-            <label style={styles.field}>{l.model}
-              <select aria-label={l.model} style={styles.control} value={key} disabled={data.models.length === 0} onChange={event => {
+            <RouteMenu label={l.model} value={key}
+              placeholder={key && !selected && data.route ? data.route.provider + ' / ' + data.route.model + ' (' + l.unavailable + ')' : data.models.length ? l.chooseModel : l.noModels}
+              options={data.models.map(entry => ({ id: modelKey(entry), label: entry.providerName + ' / ' + entry.name }))}
+              select={id => {
                 builtin.schedule();
-                setKey(event.target.value); setEffort(''); setEfforts(undefined); setEffortError(''); setError('');
-              }}>
-                <option value="">{data.models.length ? l.chooseModel : l.noModels}</option>
-                {key && !selected && data.route && <option value={key} disabled>
-                  {data.route.provider} / {data.route.model} ({l.unavailable})
-                </option>}
-                {data.models.map(entry => <option key={modelKey(entry)} value={modelKey(entry)}>
-                  {entry.providerName} / {entry.name}
-                </option>)}
-              </select>
-            </label>
+                setKey(id); setEffort(''); setEfforts(undefined); setEffortError(''); setError('');
+              }} />
             {data.unavailableProviders.length > 0 &&
               <p style={styles.muted}>{l.unavailableProviders} · {data.unavailableProviders.join(', ')}</p>}
-            <label style={styles.field}>{l.effort}
-              <select aria-label={l.effort} style={styles.control} value={effort} disabled={!efforts?.length}
-                onChange={event => selectEffort(event.target.value)}>
-                <option value="">{selected && !efforts && !effortError ? l.loading : l.chooseEffort}</option>
-                {effort && !efforts?.some(entry => entry.id === effort) &&
-                  <option value={effort} disabled>{effort} ({l.unavailable})</option>}
-                {efforts?.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-              </select>
-            </label>
-            {effortError && <p role="alert" style={styles.error}>{effortError} <button type="button" style={styles.button}
-              onClick={() => { setEffortError(''); setEfforts(undefined); retryEfforts(); }}>{l.retry}</button></p>}
+            <RouteMenu label={l.effort} value={effort}
+              placeholder={selected && !efforts && !effortError ? l.loading : effort ? effort + ' (' + l.unavailable + ')' : l.chooseEffort}
+              options={(efforts ?? []).map(entry => ({ id: entry.id, label: entry.name }))} select={selectEffort} />
+            {effortError && <p role="alert" style={styles.error}>{effortError} <Button size="sm" variant="outline"
+              onClick={() => { setEffortError(''); setEfforts(undefined); retryEfforts(); }}>{l.retry}</Button></p>}
             {efforts?.length === 0 && <p style={styles.muted}>{l.noEfforts}</p>}
           </>}
           <label style={styles.field}>{l.prompt}
@@ -420,6 +432,6 @@ export function apply(ctx: ClientContext) {
     </section>;
   }
   ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section', id: 'dsh-subagent-profiles', order: 27, label: () => labels[language()].title,
+    name: 'settings.section', id: 'dsh-subagent-profiles', order: 1040, label: () => labels[language()].title,
   }, Section));
 }

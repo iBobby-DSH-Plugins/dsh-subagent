@@ -11,7 +11,7 @@ await build({
 await build({
   entry: ['src/client.tsx'], outDir: 'lib', platform: 'browser', format: 'cjs',
   target: 'es2022', sourcemap: true, clean: false, dts: false,
-  deps: { neverBundle: ['react', 'react/jsx-runtime'] },
+  deps: { neverBundle: ['@deepseek-ai/dsh-client-ui-primitives','react', 'react/jsx-runtime'] },
   outputOptions: {
     entryFileNames: 'client.js',
     banner: 'window.__ModuleLoader__.load({ id: "dsh-subagent", factory: (require) => {',
