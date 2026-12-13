@@ -50,7 +50,9 @@ Tool restrictions are not filesystem/shell sandbox policies and cannot add tools
 - Each `subagent(profile, prompt, description?, cwd?)` checks only the selected name for a local file. It uses a local TOML when present or the saved route for the built-in definition. Both paths validate the model route and tools before native activation. Other broken profiles do not block it. Configuration edits affect the next spawn, not existing children.
 - Missing/unreadable files, malformed TOML, missing fields, protected-tool blacklists, unavailable tools, models, providers and reasoning efforts return ordinary tool errors with diagnostic codes. An invalid local profile never falls back to the built-in definition. Symlinks and files over 256 KiB are rejected.
 
-The result is `{kind: "activation", subagentId: "..."}`. DSH owns asynchronous completion/failure notification. Follow-ups use `send_message(agent_id, message)`; no Profile argument is needed.
+The result is `{kind: "activation", name: "...", subagentId: "..."}`. DSH owns asynchronous completion/failure notification. Pass the returned `name` to `send_message({ agent: name, message })` for follow-ups. The session identifier remains available in `subagentId`.
+
+PTC sessions expose only `run_code` directly. Profile validation reads scoped registrations through a private native registry without changing the selected root. Root restrictions deny both native model discovery and fork delegation even if those bindings arrive late.
 
 The root `subagent` tool description preserves the native instruction to collect the results needed for the task before giving a final answer. A parent waiting for results can end its current turn with a progress update that identifies pending work. A message from a child can carry a usable result before DSH confirms that the child has finished.
 
@@ -89,6 +91,6 @@ Only plugin policy sidecars are disposable. Native Session history, parent catal
 
 ## Source contract and verification
 
-The target is DSH `0.2.2-rc.2`: activation task inputs are top-level fields of `SubagentActivationSpec`. The standard Host must provide `storageDomain` with a persistent backend in addition to the native Agent/subagent/tool/prompt/LLM services. The bundle does not install or configure a separate backend.
+The target is DSH `0.3.0-rc.1`: activation task inputs are top-level fields of `SubagentActivationSpec`. The standard Host must provide `storageDomain` with a persistent backend in addition to the native Agent/subagent/tool/prompt/LLM services. The bundle does not install or configure a separate backend.
 
 See [development](../CONTRIBUTING.md) for source-runtime checks. Scripted adapters validate protocol/lifecycle behavior, not paid-model performance or live Desktop deployment.

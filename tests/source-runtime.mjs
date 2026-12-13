@@ -37,11 +37,16 @@ export function sourceRuntime(root) {
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
       if (resolvingExternal) return nextResolve(specifier, context);
+      // The release checkout includes package manifests but no platform binary.
+      // Resolve the pinned platform package next to the published entry package.
+      if (/^@deepseek-ai\/node-addon-system-(?:darwin|linux)-(?:arm64|x64)\/package[.]json$/.test(specifier)) {
+        resolvingExternal = true;
+        try { return { url: pathToFileURL(external.at(-1).resolve(specifier)).href, shortCircuit: true }; }
+        finally { resolvingExternal = false; }
+      }
       const source = sourcePath(specifier);
       if (source) return nextResolve(source, context);
-      // The POSIX flock primitive is a prebuilt native binary, not an installed DSH runtime substitute.
-      const nativeBinary = /^@deepseek-ai\/node-addon-system-(?:darwin|linux)-(?:arm64|x64)\/package[.]json$/.test(specifier);
-      if (specifier.startsWith('@deepseek-ai/') && !nativeBinary) throw new Error(`Unmapped source package: ${specifier}`);
+      if (specifier.startsWith('@deepseek-ai/')) throw new Error(`Unmapped source package: ${specifier}`);
       try { return nextResolve(specifier, context); }
       catch (error) {
         if (specifier.startsWith('.') || specifier.startsWith('/') || specifier.includes(':')) throw error;
@@ -55,7 +60,6 @@ export function sourceRuntime(root) {
           }
           if (!resolved) throw failure;
         } finally { resolvingExternal = false; }
-        if (nativeBinary) return { url: pathToFileURL(resolved).href, shortCircuit: true };
         return nextResolve(pathToFileURL(resolved).href, context);
       }
     },

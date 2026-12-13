@@ -1,3 +1,4 @@
+import { Context as CordisContext } from '@deepseek-ai/cordis';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sourceRuntime } from './source-runtime.mjs';
@@ -10,16 +11,16 @@ test('profiled spawn satisfies the actual release activation method', { skip: !r
   try {
     const { SubagentRuntime } = await runtime.load('@deepseek-ai/dsh-subagent');
     const profile = { name: 'fixture', provider: 'fixture', model: 'model', reasoning_effort: 'high' };
-    const agent = { id: 'parent', ctx: { tools: { schemas: () => [{ name: 'send_message' }] } } };
-    const backend = { inheritsParentContext: false, capabilities: { agentOptions: true }, prepareContinuable() {} };
+    const agent = { id: 'parent', ctx: { tools: { getAll: () => [{ name: 'send_message' }] } } };
+    const backend = { inheritsParentContext: false, capabilities: { agentOptions: true }, continuable: true };
     let accepted;
     const native = {
       ctx: { get: () => ({ get: () => agent }) },
       expectProvider: () => backend,
       assertCapabilities: (_provider, request) => assert.equal(request.agentOptions.model, 'model'),
-      requireManager: () => ({ startLocal: async spec => { accepted = spec; return { childId: spec.childId }; } }),
+      requireManager: () => ({ startLocal: async spec => { accepted = spec; return { childId: spec.childId, name: 'root/reviewer' }; } }),
     };
-    const ctx = { root: { on: () => () => {} }, logger: { warn() {} },
+    const ctx = { [CordisContext.root]: { on: () => () => {} }, logger: { warn() {} },
       llm: { listProviders: () => [{ id: 'fixture' }], resolveCallConfig: async () => ({}) },
       subagents: { getProvider: () => backend, resolveMaxDepth: () => 2,
         startActivation: spec => SubagentRuntime.prototype.startActivation.call(native, spec) },

@@ -70,9 +70,9 @@ function message(error: unknown) { return error instanceof Error ? error.message
 
 // Coalesce keystrokes, serialize writes and send a queued edit when leaving the page.
 function useAutoSave() {
-  const pending = React.useRef<() => Promise<void>>();
-  const running = React.useRef<Promise<void>>();
-  const timer = React.useRef<ReturnType<typeof setTimeout>>();
+  const pending = React.useRef<(() => Promise<void>) | undefined>(undefined);
+  const running = React.useRef<Promise<void> | undefined>(undefined);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flush = React.useCallback(async function drain(all = true): Promise<void> {
     clearTimeout(timer.current);
     if (running.current) {
@@ -281,7 +281,7 @@ export function apply(ctx: ClientContext) {
     const l = labels[React.useSyncExternalStore(subscribe, language)];
     const [data, setData] = React.useState<ProfileSettings>();
     const [creating, setCreating] = React.useState(false);
-    const activeFlush = React.useRef<() => Promise<void>>();
+    const activeFlush = React.useRef<(() => Promise<void>) | undefined>(undefined);
     const builtin = useAutoSave();
     const [activeLocal, setActiveLocal] = React.useState<string | null>();
     const drafts = React.useRef(new Map<string, Draft>());

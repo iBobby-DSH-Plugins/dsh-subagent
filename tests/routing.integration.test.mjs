@@ -12,7 +12,7 @@ test('Host plugin shadows real source delegation definitions without rewriting p
   const { Context, Service } = await runtime.load('@deepseek-ai/cordis');
   const { default: Prompt } = await runtime.load('@deepseek-ai/dsh-system-prompt');
   const { default: Tools, defineTool } = await runtime.load('@deepseek-ai/dsh-tools');
-  const executor = await runtime.load('@deepseek-ai/dsh-tool-executor-native');
+  const executor = await runtime.load('@deepseek-ai/dsh-tool-registry-native');
   const native = await runtime.load('@deepseek-ai/dsh-tool-subagent');
   const { createScope, scopeTarget } = await runtime.load('@deepseek-ai/dsh-scope');
   const { executeModelToolFixture } = await runtime.load('@deepseek-ai/dsh-tool-testkit');
@@ -49,7 +49,7 @@ test('Host plugin shadows real source delegation definitions without rewriting p
     async resolveCallConfig() { return {}; }
   }
   const backend = { name: 'spawn', inheritsParentContext: false,
-    capabilities: { agentOptions: true, depthLimit: true }, prepareContinuable: async () => ({}) };
+    capabilities: { agentOptions: true, depthLimit: true }, continuable: true };
   class Subagents extends Service {
     constructor(ctx) { super(ctx, 'subagents'); }
     getProvider(name) { return name === 'spawn' ? backend : { ...backend, name: 'fork', inheritsParentContext: true }; }
@@ -58,7 +58,7 @@ test('Host plugin shadows real source delegation definitions without rewriting p
       assert.ok(spec.parent);
       assert.equal(spec.maxDepth, 2);
       accepted = spec;
-      return { childId: spec.childId };
+      return { childId: spec.childId, name: 'root/reviewer' };
     }
   }
   try {
@@ -92,7 +92,7 @@ test('Host plugin shadows real source delegation definitions without rewriting p
       return value;
     }
     await t.test('late inherited fork is masked without touching another Agent', async () => {
-      const { installRootRouting } = await import('../lib/profile-runtime.js');
+      const { installRootRouting, parentToolNames } = await import('../lib/profile-runtime.js');
       const minimalKey = {};
       const minimal = createScope(host, minimalKey);
       scopes.push(minimal);
@@ -103,12 +103,43 @@ test('Host plugin shadows real source delegation definitions without rewriting p
       const replacement = defineTool({ name: 'subagent', description: 'Replacement', parameters: {},
         output: { schema: { type: 'string' }, render: (_, value) => [{ type: 'text', text: value }] }, execute: async () => 'replacement' });
       const dispose = installRootRouting(root, replacement);
-      await minimal.ctx.plugin(native, { provider: 'fork', toolName: 'subagent_fork' });
+      assert.ok(!parentToolNames(root).includes('subagent_fork'));
+      const forkTool = await minimal.ctx.plugin(native, { provider: 'fork', toolName: 'subagent_fork' });
+      assert.ok(parentToolNames(root).includes('subagent_fork'));
       assert.equal(host.tools.get('subagent_fork', root), undefined);
       assert.ok(host.tools.get('subagent_fork', minimalKey));
+      await forkTool.dispose();
+      assert.ok(!parentToolNames(root).includes('subagent_fork'));
+      await minimal.ctx.plugin(native, { provider: 'fork', toolName: 'subagent_fork' });
       dispose();
       assert.ok(host.tools.get('subagent_fork', root));
       assert.equal(host.tools.get('subagent', root), undefined);
+    });
+    await t.test('PTC bindings hide native delegation alternatives even when only run_code is directly callable', async () => {
+      const { PtcToolRegistry } = await runtime.load('@deepseek-ai/dsh-tool-registry-ptc');
+      const { installRootRouting, parentToolNames, installChildPolicy } = await import('../lib/profile-runtime.js');
+      const root = agent(true);
+      const child = agent(false);
+      const registry = new PtcToolRegistry(root.ctx, { name: 'run_code' });
+      const childRegistry = new PtcToolRegistry(child.ctx, { name: 'run_code' });
+      registry.mountRoot();
+      childRegistry.mountRoot();
+      const byName = (registry, key) => registry.bindings(key).map(tool => tool.name);
+      const original = host.tools.get('subagent', presetKey);
+      const dispose = installRootRouting(root, { ...original, description: 'Profile router' });
+      assert.deepEqual(host.tools.getAll(root).map(t => t.name), ['run_code']);
+      for (const name of ['subagent_fork', 'list_subagent_models']) {
+        assert.ok(!byName(registry, root).includes(name));
+        assert.ok(parentToolNames(root).includes(name), 'child policy may reference the original preset');
+      }
+      installChildPolicy(child, { name: 'reader', tool_whitelist: ['read'] });
+      assert.deepEqual(byName(childRegistry, child).sort(), ['read', 'send_message']);
+      dispose();
+      assert.ok(byName(registry, root).includes('subagent_fork'));
+      for (const live of [root, child]) {
+        await scopes.find(scope => scope.ctx === live.ctx).dispose();
+        agents.splice(agents.indexOf(live), 1);
+      }
     });
     const existing = agent(true);
     const unrelatedChild = agent(false);
@@ -124,7 +155,7 @@ test('Host plugin shadows real source delegation definitions without rewriting p
       await installed;
       await t.test(`enable/unload cycle ${round + 1}`, async () => {
         assert.notEqual(host.tools.get('subagent', existing), original);
-        assert.deepEqual(host.tools.schemas(existing).find(tool => tool.name === 'subagent').parameters.required, ['profile', 'prompt']);
+        assert.deepEqual(host.tools.getAll(existing).find(tool => tool.name === 'subagent').parameters.required, ['profile', 'prompt']);
         assert.equal(host.tools.get('subagent_fork', existing), undefined);
         assert.equal(host.tools.get('list_subagent_models', existing), undefined);
         assert.ok(host.tools.get('list_subagent_profiles', existing));

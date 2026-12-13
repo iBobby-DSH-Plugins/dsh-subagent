@@ -8,9 +8,7 @@ Requires Node.js `>=24.9.0`.
 
 ## Compatibility
 
-Verified: DSH 0.2.2-rc.2 (source review and minimal automated compatibility checks); Desktop testing has not been completed.
-
-An isolated DSH 0.2.2-rc.2 Web instance also passed new-session creation, cold resume after a Host restart, Profile child completion, and root-tool retention on an ordinary compaction fork, using a scripted local model. Desktop and live-provider acceptance remain untested.
+Verified: DSH 0.3.0-rc.1 (source review and automated checks). Desktop testing is still pending.
 
 ## Install
 

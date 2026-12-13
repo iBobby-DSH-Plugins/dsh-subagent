@@ -11,11 +11,11 @@ test('target runtime creates and cold-resumes sessions with profile routing enab
   const runtime = sourceRuntime(source);
   const { Context } = await runtime.load('@deepseek-ai/cordis');
   const prerequisites = [];
-  for (const name of ['@deepseek-ai/dsh-llm', '@deepseek-ai/dsh-session', '@deepseek-ai/dsh-session-projection',
+  for (const name of ['@deepseek-ai/dsh-llm', '@deepseek-ai/dsh-session-store', '@deepseek-ai/dsh-session-data-persisted', '@deepseek-ai/dsh-session-projection',
     '@deepseek-ai/dsh-system-prompt', '@deepseek-ai/dsh-tools', '@deepseek-ai/dsh-agent']) {
     prerequisites.push((await runtime.load(name)).default);
   }
-  const NativeExecutor = await runtime.load('@deepseek-ai/dsh-tool-executor-native');
+  const NativeRegistry = await runtime.load('@deepseek-ai/dsh-tool-registry-native');
   const { default: AgentLoop } = await runtime.load('@deepseek-ai/dsh-agent-loop');
   const Persistence = await runtime.load('@deepseek-ai/dsh-session-persistence-jsonl');
   const { default: Subagents } = await runtime.load('@deepseek-ai/dsh-subagent');
@@ -47,10 +47,10 @@ test('target runtime creates and cold-resumes sessions with profile routing enab
   let installed;
   try {
     for (const service of prerequisites) await ctx.plugin(service);
-    await ctx.plugin(NativeExecutor);
+    await ctx.plugin(NativeRegistry);
     await mountWorkingDirectoryFixture(ctx);
     await ctx.plugin(Persistence, { root: join(home, 'sessions') });
-    await ctx.plugin(AgentLoop, { agents: [] });
+    await ctx.plugin(AgentLoop, {});
     await ctx.plugin(TestSessionQuery);
     await ctx.plugin(Storage);
     await ctx.plugin(Json, { root: join(home, 'storage') });

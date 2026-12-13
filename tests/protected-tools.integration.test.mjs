@@ -13,13 +13,16 @@ test('current source preserves protected tools, catalog diagnostics and native s
   const { Context } = await runtime.load('@deepseek-ai/cordis');
   const { default: Prompt } = await runtime.load('@deepseek-ai/dsh-system-prompt');
   const { default: Tools, defineTool } = await runtime.load('@deepseek-ai/dsh-tools');
-  const executor = await runtime.load('@deepseek-ai/dsh-tool-executor-native');
+  const executor = await runtime.load('@deepseek-ai/dsh-tool-registry-native');
   const { createScope } = await runtime.load('@deepseek-ai/dsh-scope');
   const { executeModelToolFixture } = await runtime.load('@deepseek-ai/dsh-tool-testkit');
   const { attachStructuredRuntime } = await runtime.file('packages/subagent/subagent/src/structured.ts');
   const catalog = await import('../lib/index.js');
   const ctx = new Context();
   try {
+    for (const service of ['@deepseek-ai/dsh-session-store','@deepseek-ai/dsh-session-data-persisted','@deepseek-ai/dsh-session-projection']) {
+      await ctx.plugin((await runtime.load(service)).default);
+    }
     await ctx.plugin(Prompt);
     await ctx.plugin(Tools);
     await ctx.plugin(executor);
@@ -78,7 +81,7 @@ test('current source preserves protected tools, catalog diagnostics and native s
             assert.ok(testCtx.tools.get('send_message', child));
             assert.equal(testCtx.tools.get('edit', child), undefined);
             assert.equal(testCtx.tools.get('read', child) !== undefined, whitelist.includes('read'));
-            assert.equal(testCtx.tools.schemas(child).filter(tool => tool.name === 'structured_output').length, 1);
+            assert.equal(testCtx.tools.getAll(child).filter(tool => tool.name === 'structured_output').length, 1);
             assert.equal(testCtx.tools.get('structured_output', sibling), undefined);
             assert.ok(testCtx.tools.get('edit', sibling));
             const call = (name, args) => executeModelToolFixture(child.ctx, { callId: randomUUID(), name,

@@ -1,7 +1,9 @@
 import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm';
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools';
 import type { Session, SessionId } from '@deepseek-ai/dsh-session';
-import type { Context } from '@deepseek-ai/cordis';
+import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline';
+import { createScope, scopeParentOf } from '@deepseek-ai/dsh-scope';
+import { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
 import type { ProfilePolicy, ReadProfile } from './profile-core.js';
 import type { PolicyStore } from './policy-store.js';
@@ -9,44 +11,55 @@ import type {} from '@deepseek-ai/dsh-subagent';
 import { randomUUID } from 'node:crypto';
 import { ProfileError, assertModelRoute, assertToolNames, errorDetails, parseProfileLabel, profileLabel, resolveToolFilter } from './profile-core.js';
 
-const hiddenTools = new WeakMap<Agent, Set<string>>();
+const rootMasks = new WeakSet<Agent>();
+const deniedOnRoot = ['subagent_fork', 'list_subagent_models'];
 const POLICY_MARKER = Symbol.for('dsh-subagent.retained-policy.v1');
 type PolicyAgent = Agent & { [POLICY_MARKER]?: ProfilePolicy };
 export const liveChildPolicy = (agent: Agent) => (agent as PolicyAgent)[POLICY_MARKER];
 
+// PTC exposes only run_code at the root. Read the same scoped registrations
+// through a private native view without replacing the Agent's own root.
+function toolNames(agent: Agent, includeRootMask = false): string[] {
+  const direct = agent.ctx.tools.getAll(agent);
+  const parent = scopeParentOf(agent);
+  // A child inherits today's preset, including late arrivals, not the root's
+  // local deny or a snapshot taken before a preset switch.
+  const names = (source: Pick<NativeToolRegistry, 'getAll'>) => {
+    const visible = new Set(source.getAll(agent).map(tool => tool.name));
+    if (includeRootMask && rootMasks.has(agent)) {
+      for (const tool of source.getAll(parent)) if (deniedOnRoot.includes(tool.name)) visible.add(tool.name);
+    }
+    return [...visible];
+  };
+  if (!direct.some(tool => tool.name === 'run_code')) return names(agent.ctx.tools);
+  const view = createScope(agent.ctx, {});
+  try {
+    const registrations = new NativeToolRegistry();
+    view.ctx.tools.setRoot(registrations);
+    return names(registrations);
+  } finally { void view.dispose(); }
+}
+
 export function parentToolNames(agent: Agent) {
-  return [...new Set([...agent.ctx.tools.schemas(agent).map(tool => tool.name), ...(hiddenTools.get(agent) ?? [])])];
+  return toolNames(agent, true);
 }
 
 /** Root-only entry replacement; children retain native delegation and its recursion policy. */
 export function installRootRouting(agent: Agent, definition: ToolDefinition, listDefinition?: ToolDefinition) {
   const disposers: (() => void)[] = [];
-  const masked = new Set<string>();
   let disposed = false;
-  let masking = false;
-  const mask = () => {
-    if (disposed || masking) return;
-    masking = true;
-    try {
-      for (const name of ['subagent_fork', 'list_subagent_models']) {
-        if (masked.has(name) || !agent.ctx.tools.get(name, agent)) continue;
-        disposers.push(agent.ctx.tools.restrict({ deny: [name] }));
-        masked.add(name);
-      }
-    } finally { masking = false; }
-  };
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    hiddenTools.delete(agent);
+    rootMasks.delete(agent);
     for (const release of disposers.reverse()) release();
   };
   try {
-    hiddenTools.set(agent, masked);
+    rootMasks.add(agent);
     disposers.push(agent.ctx.tools.register(definition));
     if (listDefinition) disposers.push(agent.ctx.tools.register(listDefinition));
-    mask();
-    disposers.push(agent.ctx.on('tools/change', mask));
+    // A deny may precede registration. This also covers late-loaded PTC bindings.
+    disposers.push(agent.ctx.tools.restrict({ deny: deniedOnRoot }));
   } catch (error) { dispose(); throw error; }
   return dispose;
 }
@@ -67,7 +80,7 @@ export function profilePolicy(profile: ProfilePolicy): ProfilePolicy {
 
 export function installChildPolicy(agent: Agent, profile: ProfilePolicy) {
   const child = agent.ctx;
-  const names = child.tools.schemas(agent).map(tool => tool.name);
+  const names = toolNames(agent);
   assertToolNames(profile, names);
   if (profile.tool_whitelist !== undefined || profile.tool_blacklist !== undefined) {
     child.tools.restrict(resolveToolFilter(profile, names));
@@ -95,7 +108,7 @@ export async function spawnProfiled({ ctx, agent, args, read, store, signal, max
   assertToolNames(profile, parentToolNames(agent));
   await assertModelRoute(ctx.llm, profile, signal);
   const backend = ctx.subagents.getProvider('spawn');
-  if (!backend || backend.inheritsParentContext || !backend.capabilities?.agentOptions || !backend.prepareContinuable) {
+  if (!backend || backend.inheritsParentContext || !backend.capabilities?.agentOptions || backend.continuable !== true) {
     throw new ProfileError('SPAWN_BACKEND_UNAVAILABLE', 'official continuable spawn backend is unavailable');
   }
   signal.throwIfAborted();
@@ -104,7 +117,7 @@ export async function spawnProfiled({ ctx, agent, args, read, store, signal, max
   const policy = profilePolicy(profile);
   const unpin = store.pin(childId);
   // The accepted call owns initialization until start settles, even if the routing plugin unloads.
-  const releaseInitializer = ctx.root.on('agent/created', ({ agent: child }) => {
+  const releaseInitializer = ctx[Context.root].on('agent/created', ({ agent: child }) => {
     if (child.id === childId) ensureChildPolicy(child, policy);
     return undefined;
   });
@@ -118,7 +131,7 @@ export async function spawnProfiled({ ctx, agent, args, read, store, signal, max
       agentOptions: { provider: profile.provider, model: profile.model, reasoningEffort: profile.reasoning_effort as ReasoningEffortId },
       signal, delivery: 'parent',
     });
-    return { kind: 'activation' as const, subagentId: String(started.childId) };
+    return { kind: 'activation' as const, name: started.name, subagentId: String(started.childId) };
   } catch (error) {
     try { await store.forget(childId); }
     catch (cleanupError) { ctx.logger.warn('dsh-subagent: failed startup snapshot cleanup: ' + errorDetails(cleanupError).message); }
