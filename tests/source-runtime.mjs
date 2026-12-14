@@ -1,5 +1,5 @@
 import { registerHooks, createRequire } from 'node:module';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, realpathSync, statSync } from 'node:fs';
 import { resolve, join, sep } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import ts from 'typescript';
@@ -9,7 +9,8 @@ import ts from 'typescript';
  * An optional installation anchor supplies third-party dependencies only.
  */
 export function sourceRuntime(root) {
-  root = resolve(root);
+  // Node resolves symlinked release checkouts before invoking the load hook.
+  root = realpathSync(root);
   const parsed = ts.parseConfigFileTextToJson('tsconfig.base.json', readFileSync(join(root, 'tsconfig.base.json'), 'utf8'));
   if (parsed.error) throw new Error(ts.flattenDiagnosticMessageText(parsed.error.messageText, '\n'));
   const paths = Object.entries(parsed.config.compilerOptions.paths).sort(([a], [b]) => b.length - a.length);

@@ -1,6 +1,6 @@
 # Development
 
-The current source-runtime validation target is DSH `0.3.0-rc.1` and Node.js `>=24.9.0`. Host source lives in `src/*.ts` and the settings Client in `src/client.tsx`; committed `lib/` JS/maps are generated with `pnpm build:runtime`, so plugin installation needs no compiler. Activation task inputs use the release API's top-level `SubagentActivationSpec` fields.
+The current source-runtime validation target is DSH `0.3.0-rc.2` and Node.js `>=24.9.0`. Host source lives in `src/*.ts` and the settings Client in `src/client.tsx`; committed `lib/` JS/maps are generated with `pnpm build:runtime`, so plugin installation needs no compiler. Activation task inputs use the release API's top-level `SubagentActivationSpec` fields.
 
 ## Local checks
 
@@ -11,10 +11,10 @@ pnpm check
 
 ## Source integration
 
-Use the tagged 0.3.0-rc.1 source with its locked dependencies. The reference checkout need not be built. Tests map its source packages and use TypeScript's standard-decorator transform. The locked development dependencies supply the third-party modules used by these fixtures. An optional `DSH_TEST_EXTERNAL_ANCHOR` supplies additional third-party dependencies; it does not substitute installed DSH modules for source packages.
+Use the tagged 0.3.0-rc.2 source with its locked dependencies. The reference checkout need not be built. Tests map its source packages and use TypeScript's standard-decorator transform. The locked development dependencies supply the third-party modules used by these fixtures. An optional `DSH_TEST_EXTERNAL_ANCHOR` supplies additional third-party dependencies; it does not substitute installed DSH modules for source packages.
 
 ```sh
-DSH_TEST_SOURCE_ROOT=/absolute/path/to/0.3.0-rc.1 \
+DSH_TEST_SOURCE_ROOT=/absolute/path/to/0.3.0-rc.2 \
 pnpm check
 ```
 
@@ -26,4 +26,4 @@ Coverage includes Cordis scopes, one-time prompt catalogs, fresh discovery, unlo
 
 ## Source, build and distribution
 
-Use package.json's pinned pnpm; build tools need Node 24.11+ (the installed plugin keeps its declared Node requirement). `pnpm typecheck` uses actual DSH 0.3.0-rc.1 public Host types. `pnpm test` builds a temporary candidate before running tests; `pnpm check:dist` compares its complete generated files to working `lib/` and checks the tarball's files, maps, install and Host load. `pnpm check` runs typecheck, tests and dist against one isolated build. It never overwrites working lib to make the comparison pass. Sources accompany maps. Both the Host and Web/Desktop Client ship prebuilt.
+Use package.json's pinned pnpm; build tools need Node 24.11+ (the installed plugin keeps its declared Node requirement). `pnpm typecheck` uses actual DSH 0.3.0-rc.2 public Host types. `pnpm test` builds a temporary candidate before running tests; `pnpm check:dist` compares its complete generated files to working `lib/` and checks the tarball's files, maps, install and Host load. `pnpm check` runs typecheck, tests and dist against one isolated build. It never overwrites working lib to make the comparison pass. Sources accompany maps. Both the Host and Web/Desktop Client ship prebuilt.

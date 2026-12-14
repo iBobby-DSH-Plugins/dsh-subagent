@@ -8,7 +8,7 @@ Requires Node.js `>=24.9.0`.
 
 ## Compatibility
 
-Verified: DSH 0.3.0-rc.1 (source review and automated checks). Desktop testing is still pending.
+Verified: DSH 0.3.0-rc.2 (source review and automated checks). Desktop testing is still pending.
 
 ## Install
 

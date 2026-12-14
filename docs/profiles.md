@@ -91,6 +91,6 @@ Only plugin policy sidecars are disposable. Native Session history, parent catal
 
 ## Source contract and verification
 
-The target is DSH `0.3.0-rc.1`: activation task inputs are top-level fields of `SubagentActivationSpec`. The standard Host must provide `storageDomain` with a persistent backend in addition to the native Agent/subagent/tool/prompt/LLM services. The bundle does not install or configure a separate backend.
+The target is DSH `0.3.0-rc.2`: activation task inputs are top-level fields of `SubagentActivationSpec`. The standard Host must provide `storageDomain` with a persistent backend in addition to the native Agent/subagent/tool/prompt/LLM services. The bundle does not install or configure a separate backend.
 
 See [development](../CONTRIBUTING.md) for source-runtime checks. Scripted adapters validate protocol/lifecycle behavior, not paid-model performance or live Desktop deployment.
