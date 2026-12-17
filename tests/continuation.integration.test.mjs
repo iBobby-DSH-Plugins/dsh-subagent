@@ -180,9 +180,13 @@ test('native activation and sendMessage restore retained policy after Profile re
     assert.ok(parentRequest, 'native completion should wake the parent and send a model request');
     const delegation = parentRequest.tools?.find(tool => tool.name === 'subagent');
     assert.ok(delegation, 'the parent request must expose the replacement delegation tool');
-    assert.match(delegation.description, /progress update and state which results are still pending/);
-    assert.match(delegation.description, /Collect the subagent results required to complete the task before giving the user a final answer/);
-    assert.match(delegation.description, /finished only when its completion is confirmed/);
+    assert.doesNotMatch(delegation.description, /wait_agent|final answer|progress updates/);
+    const instructions = JSON.stringify(parentRequest.messages.filter(message => message.role === 'system'));
+    assert.match(instructions, /Collect all required subagent results before giving the user a final answer/);
+    assert.match(instructions, /use wait_agent if available/);
+    assert.match(instructions, /A timeout is not completion/);
+    assert.match(instructions, /finished only when its completion is confirmed/);
+    assert.doesNotMatch(instructions, /end your turn instead of sleeping/);
     // Reopen the real native domain; no cached object from the prior plugin can restore policy.
     await installed.dispose();
     assert.equal((await ctx.skills.list({ scope: parent })).some(skill => skill.name === skillName), false);

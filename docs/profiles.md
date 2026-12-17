@@ -54,7 +54,7 @@ The result is `{kind: "activation", name: "...", subagentId: "..."}`. DSH owns a
 
 PTC sessions expose only `run_code` directly. Profile validation reads scoped registrations through a private native registry without changing the selected root. Root restrictions deny both native model discovery and fork delegation even if those bindings arrive late.
 
-The root `subagent` tool description preserves the native instruction to collect the results needed for the task before giving a final answer. A parent waiting for results can end its current turn with a progress update that identifies pending work. A message from a child can carry a usable result before DSH confirms that the child has finished.
+The root tool contributes coordination rules through the native `tool:subagent` system guidance section, replacing the native wording. Collect required results before the final answer. Use `wait_agent` when available and send progress updates through commentary. A timeout is not completion. A child message can carry a usable result before DSH confirms that the child has finished.
 
 ## Recursion
 

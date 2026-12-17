@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-本 fork 提供一个必须指定 Profile 的 `subagent` 工具。Profile 固定模型路由、角色指令与工具策略；执行、通信和完成通知沿用 DSH 原生生命周期。旧版每个 Profile 一个工具的图形编辑器不再提供。
+本 fork 提供一个必须指定 Profile 的 `subagent` 工具。Profile 固定模型路由、角色指令与工具策略；执行、通信和完成通知沿用 DSH 原生生命周期。旧版每个 Profile 一个工具的图形编辑器不再提供。 委派与等待规则通过宿主的系统提示词提供，不再放在工具描述中。
 
 需要 Node.js `>=24.9.0`。
 

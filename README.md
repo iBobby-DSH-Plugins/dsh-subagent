@@ -2,7 +2,7 @@
 
 [中文](README.zh.md)
 
-This fork provides one `subagent` tool with a required named profile. Profiles select the model route, role instructions and tool policy; DSH owns child execution, messaging and completion. The old per-profile tool UI is not included.
+This fork provides one `subagent` tool with a required named profile. Profiles select the model route, role instructions and tool policy; DSH owns child execution, messaging and completion. The old per-profile tool UI is not included. Delegation and waiting rules use native system guidance rather than the tool description.
 
 Requires Node.js `>=24.9.0`.
 

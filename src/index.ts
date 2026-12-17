@@ -31,11 +31,21 @@ export function profileCatalogText(state: Catalog<ProfileSummary>) {
 export function profileTool({ ctx, read, store, maxDepth }: { ctx: Context; read: ReadProfile; store: PolicyStore; maxDepth?: Config['maxDepth'] }) {
   return defineTool({
     name: 'subagent',
-    description: 'Delegate a standalone task to a continuable child using a named Profile. Returns its name and ID immediately. Use send_message with the agent name for follow-ups. DSH delivers completion notifications. '
-      + 'Delegate independent tasks together when useful, track their names, and continue useful work while they run. '
-      + 'When only waiting remains, end the current turn instead of sleeping or polling. If you respond while waiting, give a progress update and state which results are still pending. '
-      + 'Collect the subagent results required to complete the task before giving the user a final answer. If a delegated result is no longer needed, explain why you can finish without it. '
-      + 'A message from a child can carry its result before the completion notification. Report the child as finished only when its completion is confirmed.',
+    description: 'Delegate a self-contained task using a named Profile. Returns the child name and ID immediately. Use send_message for follow-ups.',
+    guidance: {
+      section: 'tool:subagent',
+      order: 'TOOL_SUBAGENT',
+      retirement: 'The subagent delegation instructions no longer apply.',
+      text: [
+        '## Subagent coordination',
+        '- Delegate independent tasks together when useful. Track their names and continue other work while they run.',
+        '- Collect all required subagent results before giving the user a final answer. If a result is no longer needed, explain why.',
+        '- When only waiting remains, use wait_agent if available. Do not sleep, poll, or use a final answer to yield. A timeout is not completion.',
+        '- Use commentary for progress updates and identify pending results.',
+        '- DSH delivers completion notices. A child message may provide its result earlier. Report a child as finished only when its completion is confirmed.',
+        '- Coordinate overlapping edits, review the integrated diff, and run relevant checks.',
+      ].join('\n'),
+    },
     parameters: {
       profile: { type: 'string', required: true, description: 'Profile name from the catalog; selects the model routing, role and tool policy.' },
       prompt: { type: 'string', required: true, description: 'Complete self-contained task; the child has no parent conversation history.' },
