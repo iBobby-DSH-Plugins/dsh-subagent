@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import type {} from '@deepseek-ai/dsh-skill';
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent } from '@deepseek-ai/dsh-agent';
@@ -20,6 +19,10 @@ export const Config: z<Config> = z.object({
   maxDepth: z.union([z.natural().max(Number.MAX_SAFE_INTEGER), z.const('provider-managed' as const)]),
 });
 
+declare const __PROMPT_DELEGATE__: string;
+declare const __PROMPT_SUBAGENT__: string;
+declare const __PROMPT_SKILL_DSH_SUBAGENT_PROFILE__: string;
+
 export function profileCatalogText(state: Catalog<ProfileSummary>) {
   const rows = [...state.profiles.values()].sort((a, b) => a.name.localeCompare(b.name));
   const descriptions = rows.length ? rows.map(p => '- ' + p.name + ': ' + (p.description?.trim() || p.name)).join('\n') : '(no profiles available)';
@@ -31,20 +34,12 @@ export function profileCatalogText(state: Catalog<ProfileSummary>) {
 export function profileTool({ ctx, read, store, maxDepth }: { ctx: Context; read: ReadProfile; store: PolicyStore; maxDepth?: Config['maxDepth'] }) {
   return defineTool({
     name: 'subagent',
-    description: 'Delegate a self-contained task using a named Profile. Returns the child name and ID immediately. Use send_message for follow-ups.',
+    description: __PROMPT_DELEGATE__,
     guidance: {
       section: 'tool:subagent',
       order: 'TOOL_SUBAGENT',
       retirement: 'The subagent delegation instructions no longer apply.',
-      text: [
-        '## Subagent coordination',
-        '- Delegate independent tasks together when useful. Track their names and continue other work while they run.',
-        '- Collect all required subagent results before giving the user a final answer. If a result is no longer needed, explain why.',
-        '- When only waiting remains, use wait_agent if available. Do not sleep, poll, or use a final answer to yield. A timeout is not completion.',
-        '- Use commentary for progress updates and identify pending results.',
-        '- DSH delivers completion notices. A child message may provide its result earlier. Report a child as finished only when its completion is confirmed.',
-        '- Coordinate overlapping edits, review the integrated diff, and run relevant checks.',
-      ].join('\n'),
+      text: __PROMPT_SUBAGENT__,
     },
     parameters: {
       profile: { type: 'string', required: true, description: 'Profile name from the catalog; selects the model routing, role and tool policy.' },
@@ -80,7 +75,7 @@ export async function apply(ctx: Context, config: Config = {}) {
       name: 'dsh-subagent-profile',
       description: 'Create or verify a DSH subagent TOML profile.',
       source: 'runtime',
-      content: readFileSync(new URL('../skills/dsh-subagent-profile/SKILL.md', import.meta.url), 'utf8'),
+      content: __PROMPT_SKILL_DSH_SUBAGENT_PROFILE__,
     });
   });
   const domain = await ctx.storageDomain.open(policyDomain);

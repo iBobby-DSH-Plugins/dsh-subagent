@@ -94,6 +94,7 @@
     "@deepseek-ai/dsh-scope": "0.3.0-rc.1 || 0.3.0-rc.2"
   },
   "scripts": {
+    "prompts:format": "node scripts/prompt-markdown.mjs",
     "test": "node scripts/check.mjs test",
     "check": "node scripts/check.mjs all",
     "typecheck": "tsc -p tsconfig.host.json && tsc -p tsconfig.client.json",

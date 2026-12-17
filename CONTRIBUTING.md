@@ -2,6 +2,8 @@
 
 The current source-runtime validation target is DSH `0.3.0-rc.2` and Node.js `>=24.9.0`. Host source lives in `src/*.ts` and the settings Client in `src/client.tsx`; committed `lib/` JS/maps are generated with `pnpm build:runtime`, so plugin installation needs no compiler. Activation task inputs use the release API's top-level `SubagentActivationSpec` fields.
 
+Edit static model instructions in `prompts/*.md` and the bundled `skills/*/SKILL.md`. Run `pnpm prompts:format` to wrap prose at 80 columns, then `pnpm build:runtime` to inline the compiled text. Blank lines and lists are preserved; a trailing backslash marks a required line break. User-provided instructions never go through this formatter.
+
 ## Local checks
 
 ```sh
