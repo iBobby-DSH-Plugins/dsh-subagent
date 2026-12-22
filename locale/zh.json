@@ -1,1 +1,6 @@
-{"meta":{"title":"子智能体 Profiles","description":"通过 TOML Profile 调用官方 DSH 子智能体。"}}
+{
+  "meta": {
+    "title": "子智能体配置",
+    "description": "通过 TOML Profile 调用官方 DSH 子智能体。"
+  }
+}

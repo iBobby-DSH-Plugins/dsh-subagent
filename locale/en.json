@@ -1,1 +1,6 @@
-{"meta":{"title":"Subagent profiles","description":"Choose native DSH subagents by TOML profile without replacing their lifecycle."}}
+{
+  "meta": {
+    "title": "Subagent Profiles",
+    "description": "Choose native DSH subagents by TOML profile without replacing their lifecycle."
+  }
+}
