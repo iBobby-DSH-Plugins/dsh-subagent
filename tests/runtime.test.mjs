@@ -83,7 +83,7 @@ test('identity reads only the own descriptor, not an inherited ancestor', () => 
 });
 
 test('child instructions are scoped to child, not the main-agent schema', () => {
-  const child = { ctx: {
+  const child = { ctx: { on() {},
     tools: { getAll: () => [{ name: 'read' }, { name: 'grep' }, { name: 'edit' }, { name: 'send_message' }],
       restrict: (filter) => { child.filter = filter; } },
     systemPrompt: { getSectionOrder: () => 110, section: (definition) => { child.persona = definition; } },
@@ -100,7 +100,7 @@ test('whitelist protection preserves messaging without registering structured ou
     for (const hasStructuredOutput of [false, true]) {
       const profile = validateProfile('protected', { provider: p.provider, model: p.model,
         reasoning_effort: p.reasoning_effort, tool_whitelist });
-      const child = { ctx: { tools: {
+      const child = { ctx: { on() {}, tools: {
         getAll: () => ['read', 'send_message', ...(hasStructuredOutput ? ['structured_output'] : [])].map(name => ({ name })),
         restrict: filter => { child.filter = filter; },
         register: () => assert.fail('the native runtime, not this policy, owns structured_output injection'),
@@ -115,7 +115,7 @@ test('whitelist protection preserves messaging without registering structured ou
 test('blacklist-only policy leaves messaging intact and never broadens other permissions', () => {
   const profile = validateProfile('denyedit', { provider: p.provider, model: p.model,
     reasoning_effort: p.reasoning_effort, tool_blacklist: ['edit'] });
-  const child = { ctx: { tools: {
+  const child = { ctx: { on() {}, tools: {
     getAll: () => ['send_message', 'edit'].map(name => ({ name })),
     restrict: filter => { child.filter = filter; },
   } } };
@@ -125,13 +125,13 @@ test('blacklist-only policy leaves messaging intact and never broadens other per
 
 test('missing messaging in child view fails closed even without profile filters', () => {
   const profile = validateProfile('plain', { provider: p.provider, model: p.model, reasoning_effort: p.reasoning_effort });
-  const child = { ctx: { tools: { getAll: () => [{ name: 'read' }] } } };
+  const child = { ctx: { on() {}, tools: { getAll: () => [{ name: 'read' }] } } };
   assert.throws(() => installChildPolicy(child, profile), error => error.code === 'REQUIRED_TOOL_UNAVAILABLE');
 });
 
 test('policy initialization is child-owned and happens only once', () => {
   let installs = 0;
-  const child = { ctx: { tools: { getAll: () => [{ name: 'send_message' }], restrict: () => installs++ } } };
+  const child = { ctx: { on() {}, tools: { getAll: () => [{ name: 'send_message' }], restrict: () => installs++ } } };
   const policy = { name: 'role', tool_whitelist: [] };
   ensureChildPolicy(child, policy);
   ensureChildPolicy(child, { name: 'different', tool_whitelist: ['read'] });

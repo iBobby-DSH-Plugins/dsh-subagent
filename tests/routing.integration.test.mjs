@@ -141,6 +141,21 @@ test('Host plugin shadows real source delegation definitions without rewriting p
         agents.splice(agents.indexOf(live), 1);
       }
     });
+    await t.test('CUA guidance follows the effective child tools, including late local registration', async () => {
+      const { installChildPolicy } = await import('../lib/profile-runtime.js');
+      const child = agent(false);
+      const text = 'Use the desktop controls';
+      child.ctx.systemPrompt.section({ name: 'computer-use:dsh-cua', order: 3000, text });
+      const readGuidance = async () => (await host.systemPrompt.assemble({ scope: child })).sections
+        .find(section => section.name === 'computer-use:dsh-cua')?.text;
+      installChildPolicy(child, { name: 'reader', tool_whitelist: ['read'] });
+      assert.equal(await readGuidance(), '');
+      const release = child.ctx.tools.register(defineTool({ name: 'cua_run_code', description: 'Desktop control', parameters: {},
+        output: { schema: { type: 'string' }, render: (_, value) => [{ type: 'text', text: value }] }, execute: async () => 'ok' }));
+      assert.equal(await readGuidance(), text);
+      release();
+      assert.equal(await readGuidance(), '');
+    });
     const existing = agent(true);
     const unrelatedChild = agent(false);
     const original = host.tools.get('subagent', existing);

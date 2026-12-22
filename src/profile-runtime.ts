@@ -84,6 +84,17 @@ export function installChildPolicy(agent: Agent, profile: ProfilePolicy) {
   assertToolNames(profile, names);
   if (profile.tool_whitelist !== undefined || profile.tool_blacklist !== undefined) {
     child.tools.restrict(resolveToolFilter(profile, names));
+    // CUA registers guidance separately. Respect child-local tools and late
+    // registrations, including PTC bindings, instead of guessing from the TOML.
+    child.on('system-prompt/assemble', async (_assembly, context, next) => {
+      const result = await next();
+      if (context.scope !== agent) return result;
+      const guidance = result.sections.find(section => section.name === 'computer-use:dsh-cua');
+      if (guidance && !toolNames(agent).some(name => name === 'cua' || name === 'cua_run_code')) {
+        guidance.text = '';
+      }
+      return result;
+    });
   }
   if (profile.developer_instruction?.trim()) child.systemPrompt.section({
     name: 'deployment:persona-prefix',
