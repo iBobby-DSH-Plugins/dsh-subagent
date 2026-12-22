@@ -1,57 +1,39 @@
-# dsh-subagent — TOML profiles
+# 子智能体配置
 
-[中文](README.zh.md)
+简体中文 · [English](https://github.com/iBobby-DSH-Plugins/dsh-subagent/blob/main/README.en.md)
 
-This fork provides one `subagent` tool with a required named profile. Profiles select the model route, role instructions and tool policy; DSH owns child execution, messaging and completion. The old per-profile tool UI is not included. Delegation and waiting rules use native system guidance rather than the tool description.
+把模型、职责和工具权限保存为角色，让主 Agent 按名称分派任务。
 
-Requires Node.js `>=24.9.0`.
+已验证 DSH 0.3.0-rc.4 的源码、自动化检查及隔离 Web 加载，尚未在该版 Desktop 实测。
 
-## Compatibility
+插件声明的 Node.js 版本范围 `>=24.9.0`
 
-Verified: DSH 0.3.0-rc.4 (source review and automated checks). Desktop testing is still pending.
+## 安装与使用
 
-## Install
+在 DSH Desktop 的「插件 → 添加插件 → Git 仓库」中粘贴以下地址，安装后完全退出并重新打开 DSH。
 
-Install this fork into your DSH application profile:
-
-```sh
-dsh plugin --profile web add github:iBobby-DSH-Plugins/dsh-subagent
+```text
+https://github.com/iBobby-DSH-Plugins/dsh-subagent.git
 ```
 
-For Desktop, launch it once, quit it, and use its bundled CLI:
+在「设置 → 子代理 Profiles → general-purpose」选择供应商、模型和推理强度，然后试试这条消息。
 
-```sh
-/Applications/DeepSeek\ Harness.app/Contents/Resources/runtime/cli/bin/dsh plugin --profile desktop add github:iBobby-DSH-Plugins/dsh-subagent
-```
+> 请用 general-purpose 子代理查找项目的测试入口，告诉我怎么运行。
 
-Windows Desktop provides `resources\runtime\cli\bin\dsh.cmd` inside the actual application directory. Desktop's **Manage dsh Command...** can register its CLI in PATH. Restart the target Host after installation or updates. Uninstall with the same CLI and profile, replacing `add ...` with `remove dsh-subagent`.
+![内置角色的模型、推理强度与系统提示词](https://raw.githubusercontent.com/iBobby-DSH-Plugins/dsh-subagent/main/docs/images/profile-editor.webp)
 
-## Configure and use
+## 如何分工？
 
-Use the built-in general-purpose role by calling `subagent` with `profile: "general-purpose"`. First choose a provider, model and supported reasoning effort in **Settings → Subagent profiles → general-purpose**. The built-in entry also displays its description and system prompt. A local TOML with that name takes precedence. Use **Local profiles** on the same page to create and edit profiles through a form. Changes save automatically.
+| 操作 | DSH 原生 0.3.0-rc.4 | 本插件 |
+|---|---|---|
+| 选择子代理 | 查看可用模型 | 查看角色名称和描述 |
+| 分派工作 | 指定任务与模型 | 选择角色，补充具体任务 |
+| 执行与回传 | 由 DSH 管理 | 仍由 DSH 管理 |
 
-For a model-guided TOML setup, load the bundled [`dsh-subagent-profile` skill](skills/dsh-subagent-profile/SKILL.md).
+本地同名 TOML 优先。已有子代理续接时沿用启动时的角色和权限。工具过滤不提供文件系统隔离。
 
-Create `<DSH_HOME>/agents/explorer.toml`, using actual registered provider and model IDs:
+[角色配置与限制](https://github.com/iBobby-DSH-Plugins/dsh-subagent/blob/main/docs/profiles.md) · [配置助手](https://github.com/iBobby-DSH-Plugins/dsh-subagent/blob/main/skills/dsh-subagent-profile/SKILL.md)
 
-```toml
-provider = "your-provider-id"
-model = "your-model-id"
-reasoning_effort = "xhigh"
-description = "Read-only code exploration"
-developer_instruction = "Investigate the assigned code without modifying it."
-```
+## 来源与许可
 
-The main Agent calls `subagent` with `profile: "explorer"` and a self-contained `prompt`. DSH returns an activation ID and delivers completion through its native lifecycle; follow-up messages use `send_message`.
-
-The root Agent's inherited `subagent_fork` and `list_subagent_models` are hidden; use `list_subagent_profiles` for current names and descriptions. The initial catalog is read once; each spawn checks only its selected profile. Skill filters are planned once DSH provides a complete native scoped API. Tool lists accept `*` patterns such as `mcp__playwright__*`. Tool filtering is a capability restriction, not a filesystem sandbox.
-
-Labels retain only the Profile name, without fingerprints. Native Host storage retains each child's original persona/tool policy; continuation does not revalidate the current TOML. Plugin snapshots expire after 30 days without activity. Cleanup protects live/starting children and offline pending messages, and never deletes native history or Profile files. An expired snapshot prevents cold continuation rather than dropping restrictions. The Host needs `storageDomain` with a persistent backend. See the [profile reference](docs/profiles.md) for depth settings, migration limits and errors.
-
-## Development and backlog
-
-[CONTRIBUTING](CONTRIBUTING.md) describes source-based integration tests. Future [fork profiles](docs/issues/fork-profiles.md) and [Skill restrictions](docs/issues/skill-restrictions.md) are proposals, not current capabilities.
-
-## License
-
-Original upstream code and documentation remain under the MIT License, Copyright (c) 2026 Tony Xie; see [LICENSES/MIT-xie-tj.txt](LICENSES/MIT-xie-tj.txt). Original changes made by iBobby in this fork are licensed under [MITNC-1.0](LICENSE). The built-in general-purpose role text from ZCode is under the Apache License 2.0 and is not covered by either. See [third-party notices and license scope](THIRD_PARTY_NOTICES.md).
+iBobby 的原创修改采用 [MITNC-1.0](LICENSE)。[xie-tj/dsh-subagent](https://github.com/iBobby-DSH-Plugins/dsh-subagent/blob/main/LICENSES/MIT-xie-tj.txt) 保留 Tony Xie 的 MIT 许可。ZCode 通用角色文本采用 Apache-2.0。详见[第三方声明](https://github.com/iBobby-DSH-Plugins/dsh-subagent/blob/main/THIRD_PARTY_NOTICES.md)。
