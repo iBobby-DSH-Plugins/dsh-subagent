@@ -52,4 +52,6 @@ Main 调用 `subagent` 时提供 `profile: "explorer"` 和自包含的 `prompt`�
 
 [开发指南](CONTRIBUTING.md)说明如何对指定版本源码执行集成测试。[Fork Profiles](docs/issues/fork-profiles.md) 与 [Skill 限制](docs/issues/skill-restrictions.md) 是待实现提案，不是当前能力。
 
-本 fork 保留原项目 MIT 许可和版权署名。
+## 许可
+
+上游原有代码与文档继续采用 MIT License，Copyright (c) 2026 Tony Xie；原文见 [LICENSES/MIT-xie-tj.txt](LICENSES/MIT-xie-tj.txt)。iBobby 在本 fork 中的原创修改采用 [MITNC-1.0](LICENSE)。内置 general-purpose 角色文案来自 ZCode，采用 Apache License 2.0，不适用上述两种许可。详见[第三方与许可范围](THIRD_PARTY_NOTICES.md)。

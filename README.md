@@ -52,4 +52,6 @@ Labels retain only the Profile name, without fingerprints. Native Host storage r
 
 [CONTRIBUTING](CONTRIBUTING.md) describes source-based integration tests. Future [fork profiles](docs/issues/fork-profiles.md) and [Skill restrictions](docs/issues/skill-restrictions.md) are proposals, not current capabilities.
 
-This fork retains the original MIT license and copyright attribution.
+## License
+
+Original upstream code and documentation remain under the MIT License, Copyright (c) 2026 Tony Xie; see [LICENSES/MIT-xie-tj.txt](LICENSES/MIT-xie-tj.txt). Original changes made by iBobby in this fork are licensed under [MITNC-1.0](LICENSE). The built-in general-purpose role text from ZCode is under the Apache License 2.0 and is not covered by either. See [third-party notices and license scope](THIRD_PARTY_NOTICES.md).
